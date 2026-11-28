@@ -52,6 +52,10 @@ export function PreviewFeedback({ enabled, pageKey }: { enabled: boolean; pageKe
 - **`onSubmit(draft)`** reçoit `message`, `pageKey`, `target` et `bounds`. Le rectangle est capturé au moment du choix, en pixels CSS par rapport au viewport. Le callback peut renvoyer une promesse. Le widget attend sa résolution et garde le brouillon en cas de rejet. Si votre envoi utilise `fetch`, vérifiez `response.ok` et levez une erreur lorsque le serveur refuse le retour.
 - **`pageKey`** prend par défaut la valeur de `location.pathname`. Si votre routeur change de vue sans démonter le widget, passez-lui une clé issue de ce routeur. Changer de clé ferme la session précédente. Les commentaires de chaque vue restent dans les données de l’hôte.
 
+### Avec un backend
+
+Chargez les commentaires depuis votre API et passez-les via `feedbacks`. Dans `onSubmit`, renvoyez ou attendez la promesse de création côté serveur. Ajoutez ensuite le commentaire renvoyé par l’API, avec son identifiant, à la liste ou rechargez la requête qui alimente `feedbacks`. Le repère apparaît à la mise à jour de cette prop. Les appels réseau et la persistance sont gérés par l’application hôte.
+
 ## Cibler une zone durable
 
 ```tsx

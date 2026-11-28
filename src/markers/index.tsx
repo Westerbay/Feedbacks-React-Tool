@@ -1,53 +1,16 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
-import type { Feedback } from '../contracts.js'
 import { TargetOutline } from '../TargetOutline.js'
 import { WidgetIcon } from '../WidgetIcon.js'
 import { AnchoredPanel } from './AnchoredPanel.js'
 import { markerSize } from './markerPlacement.js'
-import { useMarkerGroups } from './useMarkerGroups.js'
+import { useFeedbackMarkers } from './useFeedbackMarkers.js'
+import type { FeedbackMarkersProps } from './useFeedbackMarkers.js'
 
-interface FeedbackMarkersProps {
-  widgetRoot: HTMLElement
-  pageKey: string
-  feedbacks: readonly Feedback[]
-  onComment?: (element: Element) => void
-  fallbackFocus?: HTMLElement | null
-}
-
-export function FeedbackMarkers({
-  widgetRoot, pageKey, feedbacks, onComment, fallbackFocus,
-}: FeedbackMarkersProps) {
-  const markers = useMarkerGroups(widgetRoot, pageKey, feedbacks, fallbackFocus)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [focusedId, setFocusedId] = useState<number | null>(null)
-  const [hoveredId, setHoveredId] = useState<number | null>(null)
-  const active = markers.find(({ id }) => id === selectedId)
+export function FeedbackMarkers(props: FeedbackMarkersProps) {
+  const {
+    markers, active, highlighted, readerId, trigger, selectedId, focusedId,
+    setFocusedId, setHoveredId, hoverMarker, toggleReader, closeReader, handleEscape, commentOnActiveTarget,
+  } = useFeedbackMarkers(props)
   const isThread = (active?.comments.length ?? 0) > 1
-  const pointedId = hoveredId ?? focusedId ?? selectedId
-  const highlighted = markers.find(({ id, displaced }) => displaced && id === pointedId)
-  const trigger = useRef<HTMLButtonElement | null>(null)
-  const readerId = useId()
-  useEffect(() => {
-    if (selectedId === null || active) return
-    setSelectedId(null)
-    if (widgetRoot.ownerDocument.activeElement === widgetRoot.ownerDocument.body) {
-      fallbackFocus?.focus({ preventScroll: true })
-    }
-  }, [active, fallbackFocus, selectedId, widgetRoot])
-
-  function closeReader() {
-    setSelectedId(null)
-    const focus = trigger.current?.isConnected ? trigger.current : fallbackFocus
-    focus?.focus({ preventScroll: true })
-  }
-
-  function handleEscape(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || !active) return
-    event.preventDefault()
-    event.stopPropagation()
-    closeReader()
-  }
 
   return (
     <>
@@ -71,18 +34,10 @@ export function FeedbackMarkers({
             aria-controls={isOpen ? readerId : undefined}
             onFocus={() => setFocusedId(id)}
             onBlur={() => setFocusedId(null)}
-            onPointerEnter={(event) => {
-              if (event.pointerType === 'mouse') setHoveredId(id)
-            }}
+            onPointerEnter={(event) => hoverMarker(id, event)}
             onPointerLeave={() => setHoveredId(null)}
             onKeyDown={isOpen ? handleEscape : undefined}
-            onClick={(event) => {
-              if (isOpen) closeReader()
-              else {
-                trigger.current = event.currentTarget
-                setSelectedId(id)
-              }
-            }}
+            onClick={(event) => toggleReader(id, event.currentTarget)}
           >
             <span className="rfw-marker-badge" aria-hidden="true">{comments.length}</span>
           </button>
@@ -92,7 +47,7 @@ export function FeedbackMarkers({
         <AnchoredPanel
           key={active.id}
           reference={trigger.current}
-          widgetRoot={widgetRoot}
+          widgetRoot={props.widgetRoot}
           className={isThread ? 'rfw-reader rfw-reader--thread' : 'rfw-reader'}
           id={readerId}
           aria-label="Commentaires"
@@ -103,16 +58,13 @@ export function FeedbackMarkers({
           <div className="rfw-reader-header">
             {isThread && <h2>{active.comments.length} commentaires</h2>}
             <div className="rfw-reader-actions">
-              {onComment && (
+              {props.onComment && (
                 <button
                   type="button"
                   className="rfw-icon-action"
                   aria-label="Commenter cet élément"
                   title="Commenter cet élément"
-                  onClick={() => {
-                    closeReader()
-                    if (active.element.isConnected) onComment(active.element)
-                  }}
+                  onClick={commentOnActiveTarget}
                 >
                   <WidgetIcon name="reply" />
                 </button>

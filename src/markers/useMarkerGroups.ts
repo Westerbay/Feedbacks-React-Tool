@@ -11,7 +11,7 @@ interface MarkerGroup {
   element: Element
   comments: Feedback[]
 }
-interface VisibleMarkerGroup extends MarkerGroup, MarkerPlacement {
+export interface VisibleMarkerGroup extends MarkerGroup, MarkerPlacement {
   id: number
   bounds: DOMRect
 }
