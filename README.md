@@ -1,0 +1,86 @@
+# React Feedback
+
+Ajoutez un mode de commentaire à une application React. Le testeur désigne un élément, écrit un retour et peut relire les commentaires attachés à cette zone. L’application décide quand afficher le widget, comment enregistrer les retours et lesquels lui fournir.
+
+## Installation locale
+
+Depuis ce dépôt, avec Node.js 24 et npm :
+
+```sh
+npm ci
+npm pack
+```
+
+Dans le projet consommateur, installez l’archive créée à la racine de ce dépôt.
+
+```sh
+npm install /chemin/vers/westerbay-react-feedback-0.1.0.tgz
+```
+
+Le package ESM fournit le composant, les types TypeScript et la feuille de style. Il utilise la version de React et de React DOM du projet hôte (18 ou 19).
+
+## Intégration
+
+Montez le composant une fois à la racine et importez la feuille de style. Cet exemple conserve les retours en mémoire pour la durée de la session.
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+import { FeedbackWidget, type Feedback } from '@westerbay/react-feedback'
+import '@westerbay/react-feedback/style.css'
+
+export function PreviewFeedback({ enabled, pageKey }: { enabled: boolean; pageKey?: string }) {
+  const [feedbacks, setFeedbacks] = useState<Feedback[]>([])
+
+  return (
+    <FeedbackWidget
+      enabled={enabled}
+      pageKey={pageKey}
+      feedbacks={feedbacks}
+      onSubmit={({ message, pageKey, target }) => {
+        const feedback = { id: crypto.randomUUID(), message, pageKey, target }
+        setFeedbacks((current) => [...current, feedback])
+      }}
+    />
+  )
+}
+```
+
+- **`enabled`** détermine la visibilité. Passez le booléen de votre configuration d’environnement, par exemple `import.meta.env.DEV` dans une application Vite. Désactiver le widget retire la bulle et ses abonnements.
+- **`feedbacks`** contient les retours à afficher. Fournissez une nouvelle liste lors d’un ajout, d’une modification ou d’une suppression. Plusieurs retours sur le même élément partagent un repère.
+- **`onSubmit(draft)`** reçoit `message`, `pageKey`, `target` et `bounds`. Le rectangle est capturé au moment du choix, en pixels CSS par rapport au viewport. Le callback peut renvoyer une promesse. Le widget attend sa résolution et garde le brouillon en cas de rejet. Si votre envoi utilise `fetch`, vérifiez `response.ok` et levez une erreur lorsque le serveur refuse le retour.
+- **`pageKey`** prend par défaut la valeur de `location.pathname`. Si votre routeur change de vue sans démonter le widget, passez-lui une clé issue de ce routeur. Changer de clé ferme la session précédente. Les commentaires de chaque vue restent dans les données de l’hôte.
+
+## Cibler une zone durable
+
+```tsx
+<button data-feedback-id="checkout.pay" onClick={pay}>
+  Payer
+</button>
+```
+
+En mode feedback, le clic sur une icône à l’intérieur de ce bouton sélectionne le bouton sans lancer `pay`. Utilisez une clé unique sur la page, stable entre deux rendus. Pour une ligne de liste, composez-la avec l’identifiant métier de la ligne. Le widget peut aussi retrouver une cible par son `id` HTML unique ou, en dernier recours, par sa position dans le DOM. Réordonner des éléments frères identiques peut rendre ce dernier repère imprécis.
+
+Ouvrez la bulle pour choisir une zone à la souris ou au toucher. Au clavier, utilisez ↑ et ↓ dans la surface de sélection, Entrée pour choisir, Tab pour rejoindre les repères et Échap pour fermer. Dans le champ de commentaire, Entrée envoie et Maj+Entrée insère un retour à la ligne. Pour afficher une confirmation, ajoutez-la dans votre callback `onSubmit`.
+
+Les repères suivent les éléments visibles de la page. La V1 couvre le DOM du document principal et les superpositions CSS ordinaires. Les dialogues modaux natifs, le plein écran et le contenu interne des iframes et des Shadow Roots sont hors de ce périmètre.
+
+## Essayer et vérifier
+
+```sh
+npm ci
+npx playwright install chromium
+npm run demo
+```
+
+Ouvrez l’adresse locale affichée par la démo. Activez le feedback, choisissez « Payer » et envoyez un commentaire. Vérifiez que le compteur de paiements reste à zéro pendant la sélection. Rouvrez le repère, quittez avec Échap, puis cliquez normalement sur le bouton. La démo utilise des données en mémoire. Arrêtez-la avec Ctrl+C.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npm run test:packed
+```
+
+GitHub Actions vérifie l’archive installée dans une app indépendante avec React 18 et 19. Les contrôles locaux utilisent les mêmes scripts. La licence du package est MIT.

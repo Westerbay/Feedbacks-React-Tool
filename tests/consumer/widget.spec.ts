@@ -1,0 +1,465 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+const launcher = (page: Page) => page.getByRole('button', { name: 'Ouvrir le mode feedback' })
+const exit = (page: Page) => page.getByRole('button', { name: 'Quitter le mode feedback' })
+const picker = (page: Page) => page.getByRole('group', { name: /^Sélectionner un élément/ })
+const pay = (page: Page) => page.getByRole('button', { name: 'Payer', exact: true })
+const editor = (page: Page) => page.getByRole('dialog', { name: 'Nouveau commentaire' })
+const draft = (page: Page) => page.getByRole('textbox', { name: 'Ajouter un commentaire' })
+const send = (page: Page) => page.getByRole('button', { name: 'Envoyer' })
+const reader = (page: Page) => page.getByRole('dialog', { name: 'Commentaires' })
+const pin = (page: Page, count: number) => page.getByRole('button', {
+  name: count === 1 ? '1 commentaire' : `${count} commentaires`,
+  exact: true,
+})
+
+async function bounds(element: Locator) {
+  const box = await element.boundingBox()
+  if (!box) throw new Error('Expected an element with a rendered box')
+  return box
+}
+
+async function center(element: Locator) {
+  const { x, y, width, height } = await bounds(element)
+  return { x: x + width / 2, y: y + height / 2 }
+}
+
+async function pickByMouse(page: Page, target: Locator) {
+  const point = await center(target)
+  await page.mouse.click(point.x, point.y)
+  await expect(draft(page)).toBeFocused()
+}
+
+async function expectInViewport(element: Locator) {
+  await expect(element).toBeVisible()
+  await expect.poll(() => element.evaluate((node) => {
+    const rect = node.getBoundingClientRect()
+    return rect.left >= 0 && rect.top >= 0
+      && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight
+  })).toBe(true)
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await expect(launcher(page)).toBeVisible()
+})
+
+test('C2/C3 selects the SVG’s button and intercepts both payment and link navigation', async ({ page }) => {
+  const link = page.getByRole('link', { name: 'Consulter les modalités de livraison' })
+  const initialUrl = page.url()
+  await expect(launcher(page)).toHaveCSS('width', '44px')
+  await expect(launcher(page)).toHaveCSS('height', '44px')
+  await launcher(page).click()
+
+  const original = await bounds(pay(page))
+  const icon = await center(pay(page).locator('svg rect'))
+  await page.mouse.move(icon.x, icon.y)
+  // The outline is deliberately hidden from assistive technology.
+  await expect.poll(() => page.locator('.rfw-inspector-outline').boundingBox()).toEqual(original)
+  await page.mouse.click(icon.x, icon.y)
+  await expect(draft(page)).toBeFocused()
+  await expect(page.getByTestId('payment-count')).toHaveText('0')
+  await draft(page).fill('  Rendre le bouton plus explicite.')
+  await draft(page).press('End')
+  await draft(page).press('Shift+Enter')
+  await page.keyboard.insertText('Ajouter le montant.  ')
+  await expect(page.getByTestId('submit-count')).toHaveText('0')
+  await draft(page).press('Enter')
+  await expect(editor(page)).toHaveCount(0)
+  await expect(pin(page, 1)).toBeVisible()
+  expect(JSON.parse(await page.getByTestId('last-draft').textContent() ?? '')).toEqual({
+    message: 'Rendre le bouton plus explicite.\nAjouter le montant.',
+    pageKey: '/commande',
+    target: { kind: 'feedback-id', value: 'checkout.pay' },
+    bounds: original,
+  })
+
+  await pickByMouse(page, link)
+  await expect(page).toHaveURL(initialUrl)
+  await draft(page).press('Escape')
+  await expect(editor(page)).toHaveCount(0)
+  await expect(exit(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(launcher(page)).toBeFocused()
+  await pay(page).click()
+  await expect(page.getByTestId('payment-count')).toHaveText('1')
+  await link.click()
+  await expect(page).toHaveURL(/#livraison$/)
+
+  const enabled = page.getByRole('checkbox', { name: 'Widget actif' })
+  await enabled.uncheck()
+  await expect(launcher(page)).toHaveCount(0)
+  await pay(page).click()
+  await expect(page.getByTestId('payment-count')).toHaveText('2')
+  await enabled.check()
+  await expect(launcher(page)).toBeVisible()
+})
+
+test('C4 preserves a failed draft, retries once, and ignores a late result after navigation', async ({ page }) => {
+  const mode = page.getByLabel('Prochain envoi')
+  const pageKey = page.getByLabel('Page du widget')
+  const count = page.getByTestId('submit-count')
+  const resolve = page.getByRole('button', { name: 'Résoudre l’envoi en attente' })
+  await mode.selectOption('fail')
+  await launcher(page).click()
+  await pickByMouse(page, pay(page).locator('svg'))
+  await draft(page).fill('Le moyen de paiement manque.')
+  await send(page).click()
+  await expect(page.getByRole('alert')).toHaveText('L’envoi a échoué. Réessayez.')
+  await expect(draft(page)).toHaveValue('Le moyen de paiement manque.')
+  await expect(count).toHaveText('1')
+
+  await mode.selectOption('hold')
+  const sendPoint = await center(send(page))
+  await page.mouse.dblclick(sendPoint.x, sendPoint.y)
+  await expect(count).toHaveText('2')
+  await expect(editor(page).getByRole('button', { name: 'Envoi en cours…' })).toBeDisabled()
+  await resolve.click()
+  await expect(pin(page, 1)).toBeVisible()
+
+  await pickByMouse(page, pay(page).locator('svg'))
+  await draft(page).fill('Ce retour appartient à la commande.')
+  await send(page).click()
+  await expect(count).toHaveText('3')
+  await pageKey.selectOption('/confirmation')
+  await expect(editor(page)).toHaveCount(0)
+  await launcher(page).click()
+  await expect(pin(page, 1)).toHaveCount(0)
+  await pickByMouse(page, pay(page).locator('svg'))
+  await draft(page).fill('Nouveau brouillon sur la confirmation.')
+  await resolve.click()
+  await expect(draft(page)).toHaveValue('Nouveau brouillon sur la confirmation.')
+  await expect(send(page)).toBeEnabled()
+  await pageKey.selectOption('/commande')
+  await launcher(page).click()
+  await pin(page, 2).click()
+  await expect(reader(page).getByRole('heading', { name: '2 commentaires' })).toBeVisible()
+  await expect(reader(page).getByRole('listitem')).toHaveText([
+    'Le moyen de paiement manque.',
+    'Ce retour appartient à la commande.',
+  ])
+})
+
+test('C5 groups live prop updates and tracks the unique payment key through DOM changes', async ({ page }) => {
+  await page.getByRole('button', { name: 'Charger deux retours sur Payer' }).click()
+  await launcher(page).click()
+  await expect(pin(page, 2)).toHaveCount(1)
+  await pin(page, 2).click()
+  await expect(reader(page).getByRole('listitem')).toHaveText([
+    'Le total est bien visible.',
+    'Préciser les moyens de paiement acceptés.',
+  ])
+
+  // Mutate the host behind the active picker, just as an incoming update would.
+  const remove = page.getByRole('button', { name: 'Retirer le premier retour' })
+  await remove.evaluate((button: HTMLButtonElement) => button.click())
+  await expect(reader(page).getByRole('listitem')).toHaveText(['Préciser les moyens de paiement acceptés.'])
+  await page.getByRole('button', { name: 'Fermer les commentaires' }).press('Escape')
+  await expect(pin(page, 1)).toBeFocused()
+
+  const position = page.getByLabel('Position de Payer')
+  const original = await bounds(pin(page, 1))
+  await position.selectOption('moved')
+  await expect.poll(async () => {
+    const moved = await pin(page, 1).boundingBox()
+    return moved !== null && moved.y < original.y
+  }).toBe(true)
+  await pin(page, 1).click()
+  await expect(reader(page).getByRole('listitem')).toHaveText(['Préciser les moyens de paiement acceptés.'])
+  await position.selectOption('absent')
+  await expect(pin(page, 1)).toHaveCount(0)
+  await expect(reader(page)).toHaveCount(0)
+  await position.selectOption('original')
+  await expect(pin(page, 1)).toBeVisible()
+  await position.selectOption('duplicate')
+  await expect(pin(page, 1)).toHaveCount(0)
+  await position.selectOption('original')
+  await expect(pin(page, 1)).toBeVisible()
+
+  const pageKey = page.getByLabel('Page du widget')
+  await pageKey.selectOption('/confirmation')
+  await launcher(page).click()
+  await expect(pin(page, 1)).toHaveCount(0)
+  await pageKey.selectOption('/commande')
+  await launcher(page).click()
+  await expect(pin(page, 1)).toBeVisible()
+  await remove.evaluate((button: HTMLButtonElement) => button.click())
+  await expect(pin(page, 1)).toHaveCount(0)
+})
+
+test('C3 supports keyboard selection and restores launcher focus', async ({ page }) => {
+  await launcher(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(picker(page)).toBeFocused()
+  const announcement = page.getByRole('status').filter({ hasText: /^Cible \d+ sur \d+, / })
+  for (let index = 1; index <= 35; index++) {
+    await page.keyboard.press('ArrowDown')
+    await expect(announcement).toHaveText(new RegExp(`^Cible ${index} sur [0-9]+, `))
+    if ((await announcement.textContent())?.endsWith(', Payer')) break
+  }
+  await expect(announcement).toHaveText(/^Cible \d+ sur \d+, Payer$/)
+  await page.keyboard.press('Enter')
+  await expect(draft(page)).toBeFocused()
+  await draft(page).fill('Retour saisi au clavier.')
+  await page.keyboard.press('Escape')
+  await expect(exit(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(launcher(page)).toBeFocused()
+  await expect(launcher(page)).toHaveCSS('outline-style', 'solid')
+  await expect(page.getByTestId('submit-count')).toHaveText('0')
+})
+
+test.describe('375 px touch viewport', () => {
+  test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true })
+
+  test('C3/C6 keeps the clipped nested marker and edge panels usable during touch and keyboard input', async ({ page, context }) => {
+    await page.getByRole('button', { name: 'Charger un retour sur Colissimo' }).click()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await launcher(page).tap()
+    const scrollArea = page.getByLabel('Options de livraison')
+    const marker = pin(page, 1)
+    await expectInViewport(marker)
+
+    // CDP generates real touch pointer events for a drag in Chromium.
+    const session = await context.newCDPSession(page)
+    const region = await bounds(scrollArea)
+    const x = Math.round(region.x + 35)
+    const y = Math.round(region.y + 110)
+    const initial = await bounds(marker)
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 18 }] })
+    await expect.poll(() => scrollArea.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+    await expect.poll(async () => (await bounds(marker)).y).toBeLessThan(initial.y)
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 125 }] })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await session.detach()
+    await expect(editor(page)).toHaveCount(0)
+    await expect(marker).toHaveCount(0)
+
+    await scrollArea.evaluate((node) => { node.scrollTop = 0 })
+    await expectInViewport(marker)
+    await expect(picker(page)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(marker).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expectInViewport(reader(page))
+    await expect(reader(page).getByRole('listitem')).toHaveText('Ajouter une estimation de livraison pour les zones rurales.')
+    await expect(page.getByRole('button', { name: 'Fermer les commentaires' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(marker).toBeFocused()
+
+    const target = await center(pay(page).locator('svg'))
+    await page.touchscreen.tap(target.x, target.y)
+    await expect(draft(page)).toBeFocused()
+    await draft(page).fill('Ce contrôle reste lisible sur mobile.')
+    await expectInViewport(editor(page))
+    await expectInViewport(send(page))
+    await expectInViewport(page.getByRole('button', { name: 'Annuler' }))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+    await send(page).tap()
+    await expect(editor(page)).toHaveCount(0)
+    await expect(pin(page, 1)).toHaveCount(2)
+    await expect(page.getByTestId('payment-count')).toHaveText('0')
+  })
+})
+
+test('keyboard focus is visible and Escape respects host focus and pending drafts', async ({ page }) => {
+  const host = pay(page)
+  await host.evaluate((button) => {
+    let escapes = 0
+    button.addEventListener('keydown', (event) => {
+      if (event instanceof KeyboardEvent && event.key === 'Escape' && !event.defaultPrevented) {
+        button.setAttribute('data-host-escapes', String(++escapes))
+      }
+    })
+  })
+  await page.getByLabel('Prochain envoi').selectOption('hold')
+  await launcher(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(picker(page)).toBeFocused()
+  await expect.poll(() => picker(page).evaluate((node) => {
+    const style = getComputedStyle(node)
+    return (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+      && parseFloat(style.outlineOffset) < 0) || style.boxShadow.includes('inset')
+  })).toBe(true)
+
+  await pickByMouse(page, pay(page).locator('svg'))
+  await draft(page).fill('Un commentaire à abandonner.')
+  await host.focus()
+  await expect(host).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(host).toHaveAttribute('data-host-escapes', '1')
+  await expect(draft(page)).toHaveValue('Un commentaire à abandonner.')
+  await draft(page).focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(exit(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(editor(page)).toHaveCount(0)
+  await expect(exit(page)).toBeFocused()
+  await expect(page.getByTestId('submit-count')).toHaveText('0')
+
+  await pickByMouse(page, pay(page).locator('svg'))
+  await draft(page).fill('Un commentaire en attente.')
+  await send(page).click()
+  await expect(page.getByTestId('submit-count')).toHaveText('1')
+  await host.focus()
+  await expect(host).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(host).toHaveAttribute('data-host-escapes', '2')
+  await expect(draft(page)).toHaveValue('Un commentaire en attente.')
+  await expect(editor(page).getByRole('button', { name: 'Envoi en cours…' })).toBeDisabled()
+  await draft(page).focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(exit(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(draft(page)).toHaveValue('Un commentaire en attente.')
+  await expect(editor(page).getByRole('button', { name: 'Envoi en cours…' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Résoudre l’envoi en attente' }).click()
+  await expect(editor(page)).toHaveCount(0)
+  await expect(pin(page, 1)).toBeVisible()
+})
+
+test('keyboard and pointer both select a visible fixed target outside a clipping ancestor', async ({ page }) => {
+  await page.evaluate(() => {
+    const wrapper = document.createElement('div')
+    wrapper.setAttribute('aria-label', 'Zone rognée')
+    wrapper.style.cssText = 'overflow:hidden;width:140px;height:14px'
+    const clipped = document.createElement('button')
+    clipped.textContent = 'Bouton rogné'
+    clipped.style.marginTop = '24px'
+    const fixed = document.createElement('button')
+    fixed.textContent = 'Bouton fixe visible'
+    fixed.setAttribute('data-feedback-id', 'visible-fixed')
+    fixed.style.cssText = 'position:fixed;left:20px;top:104px;z-index:1000'
+    wrapper.append(clipped, fixed)
+    document.body.prepend(wrapper)
+  })
+  await launcher(page).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByText(/^Cible 1 sur \d+, Zone rognée$/)).toHaveCount(1)
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByText(/^Cible 2 sur \d+, Bouton fixe visible$/)).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  await expect(draft(page)).toBeFocused()
+  await draft(page).fill('Cible fixe choisie au clavier.')
+  await send(page).click()
+  await expect(pin(page, 1)).toBeVisible()
+  expect(JSON.parse(await page.getByTestId('last-draft').textContent() ?? '').target).toEqual({
+    kind: 'feedback-id', value: 'visible-fixed',
+  })
+  // The pin covers this narrow target until the picker closes and the comment is removed.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Retirer le premier retour' }).click()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await launcher(page).click()
+  await pickByMouse(page, page.getByRole('button', { name: 'Bouton fixe visible' }))
+  await draft(page).fill('Même cible choisie à la souris.')
+  await send(page).click()
+  await expect(pin(page, 1)).toBeVisible()
+  expect(JSON.parse(await page.getByTestId('last-draft').textContent() ?? '').target).toEqual({
+    kind: 'feedback-id', value: 'visible-fixed',
+  })
+})
+
+test.describe('pointer regression cases', () => {
+  test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true })
+
+  test('taps can read adjacent narrow targets and a launcher-aligned target independently', async ({ page }) => {
+    await page.evaluate(() => {
+      for (let index = 0; index < 3; index++) {
+        const button = document.createElement('button')
+        button.setAttribute('aria-label', `Cible de recette ${index + 1}`)
+        button.setAttribute('data-feedback-id', `collision-${index + 1}`)
+        button.style.cssText = `position:fixed;z-index:1000;top:24px;left:${24 + 86 * index}px;width:12px;height:24px;padding:0`
+        document.body.append(button)
+      }
+    })
+    await launcher(page).tap()
+    for (let index = 1; index <= 3; index++) {
+      const target = page.getByRole('button', { name: `Cible de recette ${index}` })
+      const { x, y } = await center(target)
+      await page.touchscreen.tap(x, y)
+      await expect(draft(page)).toBeFocused()
+      await draft(page).fill(`Commentaire de la cible ${index}`)
+      await send(page).tap()
+      await expect(editor(page)).toHaveCount(0)
+      await expect(pin(page, 1)).toHaveCount(index)
+    }
+
+    const markers = pin(page, 1)
+    const formerLastBox = await bounds(markers.nth(2))
+    const launcherBox = await bounds(exit(page))
+    await page.evaluate(({ x, y, width, height }) => {
+      const targets = document.querySelectorAll<HTMLButtonElement>('[data-feedback-id^="collision-"]')
+      targets[0].style.left = '0'
+      targets[1].style.left = '12px'
+      Object.assign(targets[2].style, {
+        left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
+      })
+    }, launcherBox)
+
+    await expect.poll(() => markers.nth(2).boundingBox()).not.toEqual(formerLastBox)
+    await expect(markers).toHaveCount(3)
+    const read = new Set<string>()
+    for (let index = 0; index < 3; index++) {
+      await markers.nth(index).tap()
+      const message = reader(page).getByRole('listitem')
+      await expect(message).toBeVisible()
+      read.add(await message.innerText())
+      await reader(page).getByRole('button', { name: 'Fermer les commentaires' }).tap()
+    }
+    expect([...read].sort()).toEqual([
+      'Commentaire de la cible 1',
+      'Commentaire de la cible 2',
+      'Commentaire de la cible 3',
+    ])
+    await exit(page).tap()
+    await expect(launcher(page)).toBeVisible()
+  })
+
+  test('smooth nested containers consume wheel and touch deltas before forwarding the remainder', async ({ page, context }) => {
+    await page.evaluate(() => {
+      const outer = document.createElement('div')
+      outer.id = 'smooth-outer'
+      outer.style.cssText = 'position:fixed;z-index:1000;top:96px;left:24px;width:240px;height:220px;overflow:auto;scroll-behavior:smooth;background:white'
+      const inner = document.createElement('div')
+      inner.id = 'smooth-inner'
+      inner.style.cssText = 'height:150px;overflow:auto;scroll-behavior:smooth;background:linen'
+      const content = document.createElement('div')
+      content.style.height = '250px'
+      const tail = document.createElement('div')
+      tail.style.height = '300px'
+      inner.append(content)
+      outer.append(inner, tail)
+      document.body.append(outer)
+    })
+    await launcher(page).tap()
+
+    const scrolls = () => page.evaluate(() => ({
+      inner: document.getElementById('smooth-inner')?.scrollTop,
+      outer: document.getElementById('smooth-outer')?.scrollTop,
+    }))
+    const { x, y } = await center(page.locator('#smooth-inner'))
+    await page.mouse.move(x, y)
+    await page.mouse.wheel(0, 35)
+    await expect.poll(scrolls).toEqual({ inner: 35, outer: 0 })
+    await page.mouse.wheel(0, 80)
+    await expect.poll(scrolls).toEqual({ inner: 100, outer: 15 })
+
+    await page.evaluate(() => {
+      for (const id of ['smooth-inner', 'smooth-outer']) {
+        document.getElementById(id)?.scrollTo({ top: 0, behavior: 'instant' })
+      }
+    })
+    const session = await context.newCDPSession(page)
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 35 }] })
+    await expect.poll(scrolls).toEqual({ inner: 35, outer: 0 })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 115 }] })
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await session.detach()
+    await expect.poll(scrolls).toEqual({ inner: 100, outer: 15 })
+    await expect(editor(page)).toHaveCount(0)
+  })
+})

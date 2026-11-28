@@ -1,0 +1,233 @@
+.rfw-root {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  color-scheme: light;
+  color: oklch(27% .031 274);
+  font: 400 14px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --rfw-ink: oklch(27% .031 274);
+  --rfw-accent: oklch(52% .167 249);
+  --rfw-accent-hover: oklch(44% .153 249);
+  --rfw-bubble: #309af4;
+  --rfw-muted: oklch(48% .034 274);
+  --rfw-surface: oklch(98% .008 274);
+  --rfw-border: oklch(90% .017 274);
+  --rfw-on-accent: oklch(99% .004 274);
+  --rfw-shadow: 0 4px 12px oklch(25% .03 275 / 12%), 0 1px 2px oklch(25% .03 275 / 10%);
+}
+
+.rfw-root *, .rfw-root *::before, .rfw-root *::after { box-sizing: border-box; }
+.rfw-root button, .rfw-root textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+.rfw-root button { appearance: none; cursor: pointer; }
+.rfw-root :is(button, textarea, .rfw-reader-list):focus-visible {
+  outline: 2px solid var(--rfw-accent);
+  outline-offset: 2px;
+}
+
+.rfw-root .rfw-launcher, .rfw-root .rfw-marker, .rfw-root .rfw-icon-action {
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.rfw-root .rfw-launcher {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: var(--rfw-shadow);
+  color: var(--rfw-on-accent);
+  background: var(--rfw-ink);
+}
+.rfw-root .rfw-launcher:hover { background: oklch(37% .035 274); }
+.rfw-root .rfw-launcher[aria-pressed="true"] { background: var(--rfw-accent); }
+.rfw-root .rfw-launcher svg { width: 21px; height: 21px; }
+.rfw-root .rfw-marker {
+  z-index: 2;
+  border-radius: 14px;
+}
+.rfw-root .rfw-marker-badge {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border: 1.5px solid var(--rfw-on-accent);
+  border-radius: 50% 50% 50% 22%;
+  background: var(--rfw-accent);
+  color: var(--rfw-on-accent);
+  font: 650 11px/1 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px oklch(25% .03 275 / 22%);
+}
+.rfw-root .rfw-marker:hover .rfw-marker-badge,
+.rfw-root .rfw-marker[aria-expanded="true"] .rfw-marker-badge { background: var(--rfw-accent-hover); }
+.rfw-root .rfw-marker:focus-visible { outline-offset: -4px; }
+.rfw-root .rfw-inspector {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a9 9 0 0 1 0 18H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 9-9Z' fill='%23309af4' stroke='%23fff' stroke-width='1.65'/%3E%3C/svg%3E") 4 22, crosshair;
+}
+.rfw-root .rfw-inspector:focus { outline: none; }
+.rfw-root .rfw-inspector:focus-visible {
+  outline: 2px solid var(--rfw-accent);
+  outline-offset: -3px;
+}
+.rfw-root .rfw-inspector-outline {
+  border: 1.5px solid var(--rfw-accent);
+  background: color-mix(in oklch, var(--rfw-accent) 5%, transparent);
+  border-radius: 5px;
+}
+.rfw-root .rfw-anchored-panel {
+  z-index: 6;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  color: var(--rfw-ink);
+  background: var(--rfw-surface);
+  border: 1px solid var(--rfw-border);
+  box-shadow: var(--rfw-shadow);
+}
+.rfw-root .rfw-composer-panel {
+  width: min(318px, calc(100vw - 16px));
+  padding: 2px 4px 2px 12px;
+  border-radius: 16px;
+}
+.rfw-root .rfw-composer-panel:focus-within {
+  border-color: var(--rfw-accent);
+}
+.rfw-root .rfw-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 4px;
+  margin: 0;
+}
+.rfw-root .rfw-composer-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  max-height: min(128px, 38dvh);
+  field-sizing: content;
+  padding: 10px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  resize: none;
+  line-height: 22px;
+  font-size: 16px;
+}
+.rfw-root .rfw-composer-input::placeholder { color: var(--rfw-muted); opacity: 1; }
+.rfw-root .rfw-composer-input:focus-visible { outline: none; }
+.rfw-root .rfw-composer-actions, .rfw-root .rfw-reader-actions {
+  display: flex;
+  align-items: center;
+}
+.rfw-root .rfw-icon-action {
+  width: 34px;
+  height: 38px;
+  border-radius: 11px;
+  color: var(--rfw-muted);
+}
+.rfw-root .rfw-icon-action:hover { background: oklch(93% .017 274); color: var(--rfw-ink); }
+.rfw-root .rfw-icon-action:focus-visible { outline-offset: -3px; }
+.rfw-root .rfw-icon-action:disabled { opacity: .55; cursor: default; }
+.rfw-root .rfw-send {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  background: transparent;
+  color: var(--rfw-on-accent);
+}
+.rfw-root .rfw-send::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--rfw-accent);
+}
+.rfw-root .rfw-send svg { position: relative; }
+.rfw-root .rfw-send:hover { background: transparent; color: var(--rfw-on-accent); }
+.rfw-root .rfw-send:hover::before { background: var(--rfw-accent-hover); }
+.rfw-root .rfw-send:disabled, .rfw-root .rfw-send[aria-disabled="true"] {
+  background: transparent;
+  color: var(--rfw-muted);
+  cursor: default;
+  opacity: 1;
+}
+.rfw-root .rfw-send:is(:disabled, [aria-disabled="true"])::before {
+  background: oklch(92% .015 258);
+}
+.rfw-root .rfw-composer-error {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  color: oklch(45% .175 24);
+  margin: 0 4px 5px 1px;
+  font-size: 12px;
+}
+.rfw-root .rfw-reader {
+  display: grid;
+  grid-template: "messages controls" minmax(0, 1fr) / minmax(0, 1fr) auto;
+  gap: 4px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 2px 4px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.rfw-root .rfw-reader--thread {
+  grid-template: "controls" auto "messages" minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 0;
+  width: min(304px, calc(100vw - 16px));
+}
+.rfw-root .rfw-reader-header {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.rfw-root .rfw-reader-header h2 {
+  margin: 0 0 0 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+.rfw-root .rfw-reader-actions .rfw-icon-action {
+  width: 44px;
+  height: 44px;
+}
+.rfw-root .rfw-reader-list {
+  grid-area: messages;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  padding: 0 8px;
+  margin: 0;
+}
+.rfw-root .rfw-reader-list:focus-visible { outline-offset: -2px; }
+.rfw-root .rfw-reader-list li { white-space: pre-wrap; overflow-wrap: anywhere; padding: 11px 0; }
+.rfw-root .rfw-reader-list li + li { border-top: 1px solid var(--rfw-border); }
+.rfw-root .rfw-reader--thread .rfw-reader-list {
+  border-top: 1px solid var(--rfw-border);
+}
+.rfw-root .rfw-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
