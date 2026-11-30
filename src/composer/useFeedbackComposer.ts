@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { FeedbackDraft, FeedbackWidgetProps } from '../contracts.js'
+import { submitCommentOnEnter } from './commentKeyboard.js'
 
 export interface FeedbackComposerProps {
   widgetRoot?: HTMLElement
@@ -70,14 +71,7 @@ export function useFeedbackComposer({
   }
 
   function handleMessageKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== 'Enter' || event.shiftKey || event.defaultPrevented) return
-    // Some browsers end IME composition before dispatching the confirming keydown.
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return
-
-    event.preventDefault()
-    if (!event.repeat && cleanedMessage && !submittingRef.current) {
-      event.currentTarget.form?.requestSubmit()
-    }
+    submitCommentOnEnter(event, Boolean(cleanedMessage) && !submittingRef.current)
   }
 
   function handleMessageChange(event: ChangeEvent<HTMLTextAreaElement>) {

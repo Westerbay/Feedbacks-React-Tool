@@ -13,7 +13,14 @@ export type FeedbackDraft = Omit<Feedback, 'id'> & {
   bounds: { x: number; y: number; width: number; height: number }
 }
 
-export interface FeedbackWidgetProps {
+export interface FeedbackActions {
+  onEdit?: (id: string, message: string) => void | Promise<void>
+  onDelete?: (id: string) => void | Promise<void>
+  canEdit?: (feedback: Feedback) => boolean
+  canDelete?: (feedback: Feedback) => boolean
+}
+
+export interface FeedbackWidgetProps extends FeedbackActions {
   enabled: boolean
   feedbacks: readonly Feedback[]
   onSubmit: (draft: FeedbackDraft) => void | Promise<void>

@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Feedback } from '../../src/contracts.js'
+import type { Feedback, FeedbackActions } from '../../src/contracts.js'
 import { AnchoredPanel } from '../../src/markers/AnchoredPanel.js'
 import { FeedbackMarkers } from '../../src/markers/index.js'
+import { useCommentMutations } from '../../src/useFeedbackWidget.js'
 
 const pageKey = '/commande'
 const first = {
@@ -32,23 +33,28 @@ function setup(
   feedbacks: readonly Feedback[] = [first, second],
   onComment?: (element: Element) => void,
   launcherBounds?: DOMRect,
+  actions?: FeedbackActions,
 ) {
   const widgetRoot = document.createElement('div')
   const fallbackFocus = document.createElement('button')
   if (launcherBounds) vi.spyOn(fallbackFocus, 'getBoundingClientRect').mockReturnValue(launcherBounds)
   document.body.append(fallbackFocus, widgetRoot)
-  function widget(feedbacks: readonly Feedback[], route: string) {
+  function MarkerHarness({ feedbacks, route }: { feedbacks: readonly Feedback[]; route: string }) {
+    const commentMutations = useCommentMutations()
     return (
-      <StrictMode>
-        <FeedbackMarkers
-          widgetRoot={widgetRoot}
-          pageKey={route}
-          feedbacks={feedbacks}
-          fallbackFocus={fallbackFocus}
-          onComment={onComment}
-        />
-      </StrictMode>
+      <FeedbackMarkers
+        {...actions}
+        widgetRoot={widgetRoot}
+        pageKey={route}
+        feedbacks={feedbacks}
+        commentMutations={commentMutations}
+        fallbackFocus={fallbackFocus}
+        onComment={onComment}
+      />
     )
+  }
+  function widget(feedbacks: readonly Feedback[], route: string) {
+    return <StrictMode><MarkerHarness feedbacks={feedbacks} route={route} /></StrictMode>
   }
   const view = render(widget(feedbacks, pageKey), { container: widgetRoot })
   return {
@@ -104,6 +110,70 @@ describe('FeedbackMarkers', () => {
     fireEvent.click(within(reader).getByRole('button', { name: 'Commenter cet élément' }))
 
     expect(onComment).toHaveBeenCalledExactlyOnceWith(target)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows permitted actions only and keeps a failed edit until it is retried', async () => {
+    mountTarget()
+    const onEdit = vi.fn().mockRejectedValueOnce(new Error('edit rejected')).mockResolvedValueOnce(undefined)
+    const onDelete = vi.fn()
+    const widget = setup([first, second], undefined, undefined, {
+      onEdit,
+      onDelete,
+      canEdit: (comment) => comment.id === second.id,
+      canDelete: () => false,
+    })
+    fireEvent.click(await screen.findByRole('button', { name: '2 commentaires' }))
+    const reader = within(screen.getByRole('dialog', { name: 'Commentaires' }))
+    const [readOnly, editable] = reader.getAllByRole('listitem').map((element) => within(element))
+    expect(readOnly.queryByRole('button')).toBeNull()
+    expect(editable.queryByRole('button', { name: 'Supprimer le commentaire' })).toBeNull()
+    fireEvent.click(editable.getByRole('button', { name: 'Modifier le commentaire' }))
+    const editor = editable.getByRole<HTMLTextAreaElement>('textbox')
+    expect(editor.value).toBe(second.message)
+    expect(document.activeElement).toBe(editor)
+
+    fireEvent.change(editor, { target: { value: '  Libellé corrigé.  ' } })
+    fireEvent.keyDown(editor, { key: 'Enter' })
+    expect(await editable.findByRole('alert')).toHaveProperty('textContent', 'La modification a échoué. Réessayez.')
+    expect(editor.value).toBe('  Libellé corrigé.  ')
+    expect(onEdit).toHaveBeenNthCalledWith(1, second.id, 'Libellé corrigé.')
+    fireEvent.click(editable.getByRole('button', { name: 'Enregistrer' }))
+    await editable.findByText(second.message)
+    expect(onEdit).toHaveBeenNthCalledWith(2, second.id, 'Libellé corrigé.')
+    expect(onDelete).not.toHaveBeenCalled()
+
+    widget.update([first, { ...second, message: 'Libellé corrigé.' }])
+    expect(await editable.findByText('Libellé corrigé.')).toBeTruthy()
+  })
+
+  it('requires confirmation before deletion and waits for feedbacks before removing the marker', async () => {
+    mountTarget()
+    const onDelete = vi.fn().mockRejectedValueOnce(new Error('delete rejected')).mockResolvedValueOnce(undefined)
+    const widget = setup([second], undefined, undefined, { onDelete })
+    const marker = await screen.findByRole('button', { name: '1 commentaire' })
+    fireEvent.click(marker)
+    const reader = within(screen.getByRole('dialog', { name: 'Commentaires' }))
+    expect(reader.queryByRole('button', { name: 'Modifier le commentaire' })).toBeNull()
+    fireEvent.click(reader.getByRole('button', { name: 'Supprimer le commentaire' }))
+    const confirmation = within(reader.getByRole('group', { name: 'Supprimer ce commentaire ?' }))
+    expect(document.activeElement).toBe(confirmation.getByRole('button', { name: 'Annuler' }))
+    expect(onDelete).not.toHaveBeenCalled()
+    fireEvent.keyDown(confirmation.getByRole('button', { name: 'Annuler' }), { key: 'Escape' })
+    expect(document.activeElement).toBe(reader.getByRole('button', { name: 'Supprimer le commentaire' }))
+    expect(onDelete).not.toHaveBeenCalled()
+
+    fireEvent.click(reader.getByRole('button', { name: 'Supprimer le commentaire' }))
+    fireEvent.click(reader.getByRole('button', { name: 'Confirmer la suppression' }))
+    expect(await reader.findByRole('alert')).toHaveProperty('textContent', 'La suppression a échoué. Réessayez.')
+    expect(reader.getByText(second.message)).toBeTruthy()
+    fireEvent.click(reader.getByRole('button', { name: 'Confirmer la suppression' }))
+    await waitFor(() => expect(reader.queryByRole('group')).toBeNull())
+    expect(onDelete).toHaveBeenCalledTimes(2)
+    expect(onDelete).toHaveBeenLastCalledWith(second.id)
+    expect(marker.isConnected).toBe(true)
+    widget.update([])
+    await waitFor(() => expect(marker.isConnected).toBe(false))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

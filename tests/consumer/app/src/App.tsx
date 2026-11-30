@@ -50,6 +50,14 @@ export function App() {
     setPendingCount(pending.current.length)
   }
 
+  function editFeedback(id: string, message: string) {
+    setFeedbacks((current) => current.map((comment) => comment.id === id ? { ...comment, message } : comment))
+  }
+
+  function deleteFeedback(id: string) {
+    setFeedbacks((current) => current.filter((comment) => comment.id !== id))
+  }
+
   function payButton() {
     return (
       <button className="pay" type="button" data-feedback-id={payId} onClick={() => setPayments((count) => count + 1)}>
@@ -147,7 +155,8 @@ export function App() {
           )}
         </section>
       </main>
-      <FeedbackWidget enabled={enabled} pageKey={pageKey} feedbacks={feedbacks} onSubmit={submit} />
+      <FeedbackWidget enabled={enabled} pageKey={pageKey} feedbacks={feedbacks} onSubmit={submit}
+        onEdit={editFeedback} onDelete={deleteFeedback} />
     </>
   )
 }

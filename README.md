@@ -56,6 +56,8 @@ export function PreviewFeedback({ enabled, pageKey }: { enabled: boolean; pageKe
 
 Chargez les commentaires depuis votre API et passez-les via `feedbacks`. Dans `onSubmit`, renvoyez ou attendez la promesse de création côté serveur. Ajoutez ensuite le commentaire renvoyé par l’API, avec son identifiant, à la liste ou rechargez la requête qui alimente `feedbacks`. Le repère apparaît à la mise à jour de cette prop. Les appels réseau et la persistance sont gérés par l’application hôte.
 
+Pour activer **Modifier** ou **Supprimer**, fournissez `onEdit(id, message)` ou `onDelete(id)`. Le widget attend le callback et conserve le brouillon ou la confirmation si la promesse échoue. La modification ou la suppression s’affiche quand votre application met à jour `feedbacks`. Passez `canEdit(feedback)` et `canDelete(feedback)` pour choisir quels commentaires proposent chaque action. Sans prédicat, l’action est proposée pour tout commentaire dès que son callback est fourni. Votre backend vérifie les droits à chaque requête.
+
 ## Cibler une zone durable
 
 ```tsx

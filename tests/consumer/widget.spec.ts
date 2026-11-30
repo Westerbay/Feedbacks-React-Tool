@@ -187,6 +187,43 @@ test('C5 groups live prop updates and tracks the unique payment key through DOM 
   await expect(pin(page, 1)).toHaveCount(0)
 })
 
+test('edits with the keyboard and updates the marker count after each confirmed deletion', async ({ page }) => {
+  await page.getByRole('button', { name: 'Charger deux retours sur Payer' }).click()
+  await launcher(page).click()
+  await pin(page, 2).click()
+
+  const firstComment = reader(page).getByRole('listitem').filter({ hasText: 'Le total est bien visible.' })
+  await firstComment.getByRole('button', { name: 'Modifier le commentaire' }).click()
+  const editField = reader(page).getByRole('textbox', { name: 'Modifier le commentaire' })
+  await expect(editField).toBeFocused()
+  await expect(editField).toHaveValue('Le total est bien visible.')
+  await editField.fill('Le total est clair.')
+  await editField.press('End')
+  await editField.press('Shift+Enter')
+  await page.keyboard.insertText('Ajouter le détail de la TVA.')
+  await expect(editField).toHaveValue('Le total est clair.\nAjouter le détail de la TVA.')
+  await editField.press('Enter')
+  await expect(editField).toHaveCount(0)
+  await expect(reader(page).getByText('Ajouter le détail de la TVA.', { exact: false })).toBeVisible()
+
+  const updatedComment = reader(page).getByRole('listitem').filter({ hasText: 'Le total est clair.' })
+  await updatedComment.getByRole('button', { name: 'Supprimer le commentaire' }).click()
+  await expect(updatedComment.getByRole('button', { name: 'Annuler' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(pin(page, 2)).toBeVisible()
+  await expect(updatedComment.getByRole('button', { name: 'Supprimer le commentaire' })).toBeFocused()
+  await updatedComment.getByRole('button', { name: 'Supprimer le commentaire' }).click()
+  await updatedComment.getByRole('button', { name: 'Confirmer la suppression' }).click()
+  await expect(pin(page, 1)).toBeVisible()
+  await expect(reader(page).getByRole('listitem')).toHaveCount(1)
+
+  await reader(page).getByRole('button', { name: 'Supprimer le commentaire' }).click()
+  await reader(page).getByRole('button', { name: 'Confirmer la suppression' }).click()
+  await expect(reader(page)).toHaveCount(0)
+  await expect(pin(page, 1)).toHaveCount(0)
+  await expect(exit(page)).toBeFocused()
+})
+
 test('C3 supports keyboard selection and restores launcher focus', async ({ page }) => {
   await launcher(page).focus()
   await page.keyboard.press('Enter')

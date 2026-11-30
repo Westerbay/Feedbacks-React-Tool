@@ -70,3 +70,27 @@ export function useFeedbackPortal(pageKey?: string) {
   if (!body) return null
   return { body, currentPage: pageKey ?? body.ownerDocument.location.pathname }
 }
+
+export function useCommentMutations() {
+  const running = useRef(new Set<string>())
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set())
+
+  async function run(id: string, action: () => void | Promise<void>) {
+    if (running.current.has(id)) return false
+
+    // Keep the lock when a reader closes or the widget changes pages.
+    running.current.add(id)
+    setPendingIds(new Set(running.current))
+    try {
+      await action()
+      return true
+    } finally {
+      running.current.delete(id)
+      setPendingIds(new Set(running.current))
+    }
+  }
+
+  return { pendingIds, run }
+}
+
+export type CommentMutations = ReturnType<typeof useCommentMutations>
