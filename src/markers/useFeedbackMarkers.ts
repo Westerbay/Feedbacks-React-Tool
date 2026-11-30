@@ -1,12 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import type { Feedback } from '../contracts.js'
+import { isComposingComment } from '../composer/commentKeyboard.js'
+import type { Feedback, FeedbackActions } from '../contracts.js'
+import type { CommentMutations } from '../useFeedbackWidget.js'
 import { useMarkerGroups } from './useMarkerGroups.js'
 
-export interface FeedbackMarkersProps {
+export interface FeedbackMarkersProps extends FeedbackActions {
   widgetRoot: HTMLElement
   pageKey: string
   feedbacks: readonly Feedback[]
+  commentMutations: CommentMutations
   onComment?: (element: Element) => void
   fallbackFocus?: HTMLElement | null
 }
@@ -22,6 +25,7 @@ export function useFeedbackMarkers({
   const pointedId = hoveredId ?? focusedId ?? selectedId
   const highlighted = markers.find(({ id, displaced }) => displaced && id === pointedId)
   const trigger = useRef<HTMLButtonElement | null>(null)
+  const readerCloseButton = useRef<HTMLButtonElement>(null)
   const readerId = useId()
   useEffect(() => {
     if (selectedId === null || active) return
@@ -38,7 +42,7 @@ export function useFeedbackMarkers({
   }
 
   function handleEscape(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || !active) return
+    if (event.key !== 'Escape' || isComposingComment(event) || event.defaultPrevented || !active) return
     event.preventDefault()
     event.stopPropagation()
     closeReader()
@@ -64,7 +68,7 @@ export function useFeedbackMarkers({
   }
 
   return {
-    markers, active, highlighted, readerId, trigger, selectedId, focusedId,
+    markers, active, highlighted, readerId, trigger, readerCloseButton, selectedId, focusedId,
     setFocusedId, setHoveredId, hoverMarker, toggleReader, closeReader, handleEscape, commentOnActiveTarget,
   }
 }

@@ -7,11 +7,13 @@ import { FeedbackInspector } from './inspector/FeedbackInspector.js'
 import { FeedbackMarkers } from './markers/index.js'
 import { AnchoredPanel } from './markers/AnchoredPanel.js'
 import { WidgetIcon } from './WidgetIcon.js'
-import { keepEventInsideWidget, useFeedbackPortal, useFeedbackSession } from './useFeedbackWidget.js'
+import { keepEventInsideWidget, useCommentMutations, useFeedbackPortal, useFeedbackSession } from './useFeedbackWidget.js'
+import type { CommentMutations } from './useFeedbackWidget.js'
 
-type SessionProps = Omit<FeedbackWidgetProps, 'enabled' | 'pageKey'> & { pageKey: string }
+type PortalProps = Omit<FeedbackWidgetProps, 'enabled'> & { commentMutations: CommentMutations }
+type SessionProps = PortalProps & { pageKey: string }
 
-function FeedbackSession({ pageKey, feedbacks, onSubmit }: SessionProps) {
+function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, ...actions }: SessionProps) {
   const {
     root, setRoot, launcher, open, selection, setSelection, focusPicker,
     toggle, closeComposer, exit, handleKeyDown, commentOnTarget,
@@ -59,9 +61,11 @@ function FeedbackSession({ pageKey, feedbacks, onSubmit }: SessionProps) {
             onExit={exit}
           />
           <FeedbackMarkers
+            {...actions}
             widgetRoot={root}
             pageKey={pageKey}
             feedbacks={feedbacks}
+            commentMutations={commentMutations}
             fallbackFocus={launcher.current}
             onComment={commentOnTarget}
           />
@@ -71,7 +75,7 @@ function FeedbackSession({ pageKey, feedbacks, onSubmit }: SessionProps) {
   )
 }
 
-function FeedbackPortal({ pageKey, ...props }: Omit<FeedbackWidgetProps, 'enabled'>) {
+function FeedbackPortal({ pageKey, ...props }: PortalProps) {
   const portal = useFeedbackPortal(pageKey)
   if (!portal) return null
   const { body, currentPage } = portal
@@ -79,5 +83,6 @@ function FeedbackPortal({ pageKey, ...props }: Omit<FeedbackWidgetProps, 'enable
 }
 
 export function FeedbackWidget({ enabled, ...props }: FeedbackWidgetProps) {
-  return enabled ? <FeedbackPortal {...props} /> : null
+  const commentMutations = useCommentMutations()
+  return enabled ? <FeedbackPortal {...props} commentMutations={commentMutations} /> : null
 }

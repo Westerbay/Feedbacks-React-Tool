@@ -201,3 +201,52 @@ it('shows a submitted comment only after the host updates feedbacks', async () =
   expect(screen.queryByRole('dialog', { name: 'Commentaires' })).toBeNull()
   expect(screen.queryByRole('button', { name: '1 commentaire' })).toBeNull()
 })
+
+it('keeps a pending deletion locked when the reader is reopened', async () => {
+  const feedback: Feedback = { id: 'pending', pageKey, target, message: 'Un commentaire' }
+  let complete!: () => void
+  const pending = new Promise<void>((resolve) => { complete = resolve })
+  const onDelete = vi.fn(() => pending)
+  setup({ feedbacks: [feedback], onDelete, onEdit: vi.fn() })
+  enterMode()
+  const marker = await screen.findByRole('button', { name: '1 commentaire' })
+  fireEvent.click(marker)
+  fireEvent.click(screen.getByRole('button', { name: 'Supprimer le commentaire' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmer la suppression' }))
+  expect(onDelete).toHaveBeenCalledExactlyOnceWith(feedback.id)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer les commentaires' }))
+  fireEvent.click(marker)
+  const edit = screen.getByRole<HTMLButtonElement>('button', { name: 'Modifier le commentaire' })
+  const remove = screen.getByRole<HTMLButtonElement>('button', { name: 'Supprimer le commentaire' })
+  expect(edit.disabled).toBe(true)
+  expect(remove.disabled).toBe(true)
+  fireEvent.click(remove)
+  expect(onDelete).toHaveBeenCalledOnce()
+
+  await act(async () => complete())
+  expect(edit.disabled).toBe(false)
+  expect(remove.disabled).toBe(false)
+  expect(screen.getByText(feedback.message)).toBeTruthy()
+})
+
+it('discards an edit when the host withdraws permission', async () => {
+  const feedback: Feedback = { id: 'editable', pageKey, target, message: 'Texte publié' }
+  const onEdit = vi.fn()
+  const widget = setup({ feedbacks: [feedback], onEdit })
+  enterMode()
+  fireEvent.click(await screen.findByRole('button', { name: '1 commentaire' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Modifier le commentaire' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Modifier le commentaire' }), {
+    target: { value: 'Brouillon soumis à autorisation' },
+  })
+  widget.update({ canEdit: () => false })
+  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Modifier le commentaire' })).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fermer les commentaires' }))
+  widget.update({ canEdit: () => true })
+  expect(screen.queryByRole('textbox')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Modifier le commentaire' }))
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe(feedback.message)
+  expect(onEdit).not.toHaveBeenCalled()
+})

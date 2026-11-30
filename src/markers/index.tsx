@@ -1,16 +1,19 @@
 import { TargetOutline } from '../TargetOutline.js'
 import { WidgetIcon } from '../WidgetIcon.js'
 import { AnchoredPanel } from './AnchoredPanel.js'
+import { FeedbackComment } from './FeedbackComment.js'
 import { markerSize } from './markerPlacement.js'
 import { useFeedbackMarkers } from './useFeedbackMarkers.js'
 import type { FeedbackMarkersProps } from './useFeedbackMarkers.js'
 
 export function FeedbackMarkers(props: FeedbackMarkersProps) {
+  const { onEdit, onDelete, canEdit, canDelete } = props
   const {
-    markers, active, highlighted, readerId, trigger, selectedId, focusedId,
+    markers, active, highlighted, readerId, trigger, readerCloseButton, selectedId, focusedId,
     setFocusedId, setHoveredId, hoverMarker, toggleReader, closeReader, handleEscape, commentOnActiveTarget,
   } = useFeedbackMarkers(props)
-  const isThread = (active?.comments.length ?? 0) > 1
+  const commentCount = active?.comments.length ?? 0
+  const isThread = commentCount > 1 || Boolean(onEdit || onDelete)
 
   return (
     <>
@@ -56,7 +59,7 @@ export function FeedbackMarkers(props: FeedbackMarkersProps) {
           onKeyDown={handleEscape}
         >
           <div className="rfw-reader-header">
-            {isThread && <h2>{active.comments.length} commentaires</h2>}
+            {isThread && <h2>{commentCount} {commentCount === 1 ? 'commentaire' : 'commentaires'}</h2>}
             <div className="rfw-reader-actions">
               {props.onComment && (
                 <button
@@ -75,6 +78,7 @@ export function FeedbackMarkers(props: FeedbackMarkersProps) {
                 title="Fermer les commentaires"
                 className="rfw-icon-action"
                 onClick={closeReader}
+                ref={readerCloseButton}
                 autoFocus
               >
                 <WidgetIcon name="close" />
@@ -82,8 +86,17 @@ export function FeedbackMarkers(props: FeedbackMarkersProps) {
             </div>
           </div>
           <ul className="rfw-reader-list" role="list" aria-label="Messages" tabIndex={0}>
-            {active.comments.map((comment, index) => (
-              <li key={`${index}-${comment.id}`}>{comment.message}</li>
+            {active.comments.map((comment) => (
+              <FeedbackComment
+                key={comment.id}
+                comment={comment}
+                readerCloseButton={readerCloseButton}
+                commentMutations={props.commentMutations}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                canEdit={canEdit}
+                canDelete={canDelete}
+              />
             ))}
           </ul>
         </AnchoredPanel>
