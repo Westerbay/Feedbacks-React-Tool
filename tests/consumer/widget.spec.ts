@@ -95,6 +95,59 @@ test('automatically attaches a framed PNG with parent context and redacted field
   })
 })
 
+test('frames only the target when the surrounding layout contains private media', async ({ page }) => {
+  const size = await pay(page).evaluate((target) => {
+    const canvas = document.createElement('canvas')
+    canvas.setAttribute('data-feedback-redact', '')
+    canvas.width = 120
+    canvas.height = 90
+    canvas.style.display = 'block'
+    const paint = canvas.getContext('2d')!
+    paint.fillStyle = '#ff00ff'
+    paint.fillRect(0, 0, canvas.width, canvas.height)
+    target.before(canvas)
+    const { width, height } = target.getBoundingClientRect()
+    return { width, height }
+  })
+
+  await launcher(page).click()
+  await pickByMouse(page, pay(page))
+  await draft(page).fill('Commentaire sur le bouton.')
+  await draft(page).press('Enter')
+  const capture = page.getByRole('region', { name: 'Captures reçues' }).getByRole('img')
+  const result = await capture.evaluate(async (image: HTMLImageElement) => {
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.naturalWidth
+    canvas.height = image.naturalHeight
+    const paint = canvas.getContext('2d')!
+    paint.drawImage(image, 0, 0)
+    const x = Math.round(canvas.width / 2)
+    const outline = Array.from(paint.getImageData(x, 1, 1, 1).data)
+    const interior = Array.from(paint.getImageData(x, 4, 1, 1).data)
+    return { width: canvas.width, height: canvas.height, outline, interior }
+  })
+  expect(Math.abs(result.width - size.width)).toBeLessThan(1)
+  expect(Math.abs(result.height - size.height)).toBeLessThan(1)
+  expect(result.outline).toEqual([0, 111, 234, 255])
+  expect(result.interior).toEqual([116, 60, 44, 255])
+})
+
+test('submits without a capture when the selected scope inherits contenteditable', async ({ page }) => {
+  await pay(page).evaluate((target) => {
+    target.closest('[data-feedback-capture]')!.insertAdjacentHTML('beforebegin', `
+      <div contenteditable="true"><div><span data-feedback-id="editable-child">Texte privé</span></div></div>
+    `)
+  })
+  await launcher(page).click()
+  await pickByMouse(page, page.getByText('Texte privé', { exact: true }))
+  await draft(page).fill('Commentaire sur le texte.')
+  await draft(page).press('Enter')
+  await expect(pin(page, 1)).toBeVisible()
+  await expect(page.getByTestId('submit-count')).toHaveText('1')
+  await expect(page.getByRole('region', { name: 'Captures reçues' })).toHaveCount(0)
+})
+
 test('submits the comment when PNG encoding fails', async ({ page }) => {
   await page.evaluate(() => {
     HTMLCanvasElement.prototype.toBlob = (callback) => callback(null)
@@ -310,6 +363,23 @@ test('C3 supports keyboard selection and restores launcher focus', async ({ page
   await expect(page.getByTestId('submit-count')).toHaveText('0')
 })
 
+test('keyboard selection skips the inert background behind an active surface', async ({ page }) => {
+  await page.evaluate(() => {
+    document.getElementById('root')!.inert = true
+    document.body.insertAdjacentHTML('beforeend', `
+      <section inert><button type="button">Action indisponible</button></section>
+      <button type="button" style="position: fixed; top: 20px; left: 20px">Action disponible</button>
+    `)
+  })
+  await launcher(page).click()
+  await expect(picker(page)).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  const announcement = page.getByRole('status').filter({ hasText: /^Cible \d+ sur \d+, / })
+  await expect(announcement).toHaveText('Cible 1 sur 1, Action disponible')
+  await page.keyboard.press('Enter')
+  await expect(draft(page)).toBeFocused()
+})
+
 test.describe('375 px touch viewport', () => {
   test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true })
 
@@ -415,8 +485,10 @@ test('keyboard focus is visible and Escape respects host focus and pending draft
   await page.keyboard.press('Escape')
   await expect(draft(page)).toHaveValue('Un commentaire en attente.')
   await expect(editor(page).getByRole('button', { name: 'Envoi en cours…' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Résoudre l’envoi en attente' }).click()
+  await host.focus()
+  await page.getByRole('button', { name: 'Résoudre l’envoi en attente' }).dispatchEvent('click')
   await expect(editor(page)).toHaveCount(0)
+  await expect(host).toBeFocused()
   await expect(pin(page, 1)).toBeVisible()
 })
 

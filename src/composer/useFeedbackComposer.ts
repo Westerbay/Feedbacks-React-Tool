@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { FeedbackDraft, FeedbackWidgetProps } from '../contracts.js'
+import { isComposingKey } from '../keyboard.js'
 import { submitCommentOnEnter } from './commentKeyboard.js'
 
 export interface FeedbackComposerProps {
@@ -38,7 +39,7 @@ export function useFeedbackComposer({
     if (!boundary) return
 
     function handleEscape(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
+      if (event.key !== 'Escape' || isComposingKey(event) || event.defaultPrevented) return
       event.preventDefault()
       event.stopPropagation()
       if (!submittingRef.current) onCancel()

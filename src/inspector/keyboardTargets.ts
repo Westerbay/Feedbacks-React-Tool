@@ -18,7 +18,7 @@ export function keyboardCandidates(widgetRoot: HTMLElement): Element[] {
 
   const candidates = new Set<Element>()
   for (const element of document.body.querySelectorAll('*')) {
-    if (widgetRoot.contains(element) || !visible(element)) continue
+    if (widgetRoot.contains(element) || element.closest('[inert]') || !visible(element)) continue
     const target = normalizeTarget(element, widgetRoot)
     if (target && !candidates.has(target) && (target === element || visible(target))) candidates.add(target)
   }

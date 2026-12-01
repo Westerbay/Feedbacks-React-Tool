@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, SyntheticEvent } from 'react'
+import { isComposingKey } from './keyboard.js'
 import { captureSelection, type TargetSelection } from './targets/index.js'
 import { captureFeedbackScreenshot } from './targets/captureFeedbackScreenshot.js'
 
@@ -19,7 +20,9 @@ export function useFeedbackSession(captureScreenshot = false) {
   function closeComposer() {
     setFocusPicker(false)
     setSelection(null)
-    launcher.current?.focus({ preventScroll: true })
+    if (root?.contains(root.ownerDocument.activeElement)) {
+      launcher.current?.focus({ preventScroll: true })
+    }
   }
 
   function exit() {
@@ -31,7 +34,7 @@ export function useFeedbackSession(captureScreenshot = false) {
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     event.stopPropagation()
-    if (!open || event.nativeEvent.isComposing) return
+    if (!open || isComposingKey(event.nativeEvent)) return
     if (event.key === 'Escape' && !selection) {
       event.preventDefault()
       exit()

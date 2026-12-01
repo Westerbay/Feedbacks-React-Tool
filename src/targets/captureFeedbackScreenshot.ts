@@ -3,16 +3,24 @@ import { captureBounds } from './index.js'
 const maxScopeSide = 1600
 const maxImageSide = 960
 const captureDeadline = 2500
-const redactAttribute = '[data-feedback-redact]'
 const privateContent = [
-  redactAttribute,
+  '[data-feedback-redact]',
   'input:not([type="button"], [type="submit"], [type="reset"])',
   'textarea', 'select', '[contenteditable]:not([contenteditable="false"])',
 ].join(', ')
 
+const replacedMedia = 'canvas, iframe, video'
+
+function isPrivateMedia(node: Node): boolean {
+  return node instanceof Element && node.matches(replacedMedia) && Boolean(node.closest(privateContent))
+}
+
 function measureCaptureScope(element: Element | null) {
   if (!(element instanceof HTMLElement) || element === element.ownerDocument.body) return
-  if (element.closest(redactAttribute) || element.matches(privateContent)) return
+  if (element.closest(privateContent)) return
+  // The renderer replaces these nodes and drops the original redaction marker.
+  // Removing them would change the layout, so try a narrower capture scope.
+  if (Array.from(element.querySelectorAll(replacedMedia)).some(isPrivateMedia)) return
 
   const bounds = captureBounds(element)
   if (bounds.width < 1 || bounds.height < 1 || Math.max(bounds.width, bounds.height) > maxScopeSide) return
@@ -47,13 +55,21 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
   const bottom = Math.min(area.height, bounds.y + bounds.height - area.y)
   if (right <= left || bottom <= top) return
 
+  let privateMediaFound = false
   const canvas = await domToCanvas(scope.element, {
     scale: 1,
     maximumCanvasSize: maxImageSide,
     timeout: 1500,
     features: { restoreScrollPosition: true },
+    filter: (node) => {
+      if (!isPrivateMedia(node)) return true
+      // The DOM can change between measuring and cloning the scope.
+      privateMediaFound = true
+      return false
+    },
     onCloneNode: redactScreenshot,
   })
+  if (privateMediaFound || scope.element.closest(privateContent)) return
   const paint = canvas.getContext('2d')
   if (!paint || !canvas.width || !canvas.height) return
 
