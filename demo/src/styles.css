@@ -28,6 +28,12 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+@media (forced-colors: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
 body, h1, h2, h3, p, dl, dd, figure, pre { margin: 0; }
 button, input, select { font: inherit; }
 button, select, summary { cursor: pointer; }
