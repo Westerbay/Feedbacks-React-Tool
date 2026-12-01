@@ -9,7 +9,7 @@ export function Integration() {
     <section className="integration" id="integration" aria-labelledby="integration-title">
       <div className="wrap integration-grid">
         <div>
-          <h2 id="integration-title">Dans votre projet.</h2>
+          <h2 id="integration-title">Intégration React</h2>
           <p>Montez le widget à la racine de votre application React. Vous lui fournissez les retours à afficher et la fonction qui les enregistre.</p>
           <a className="guide-link" href={guideUrl}>Lire le guide d’intégration <ArrowUpRight size={17} /></a>
         </div>

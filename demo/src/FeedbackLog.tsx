@@ -28,17 +28,17 @@ export function FeedbackLog({ feedbacks }: { feedbacks: readonly DemoFeedback[] 
     <section id="retours" className="notes" aria-labelledby="feedback-title" data-feedback-redact>
       <div className="wrap notes-grid">
         <div className="notes-intro">
-          <h2 id="feedback-title">Vos retours.</h2>
-          <p>Ouvrez la bulle en bas à droite, choisissez un élément et écrivez. <kbd>Entrée</kbd> envoie le commentaire. Cliquez sur son repère pour le modifier ou le supprimer.</p>
+          <h2 id="feedback-title">Vos retours</h2>
+          <p>Appuyez sur <kbd>Entrée</kbd> pour envoyer le commentaire. Son repère permet de le relire, de le modifier ou de le supprimer.</p>
           <p className="local-note">Sur cette démo, les retours et leurs captures restent dans cet onglet jusqu’au rechargement.</p>
           <span className="count" aria-live="polite">{feedbacks.length} {feedbacks.length === 1 ? 'commentaire' : 'commentaires'}</span>
         </div>
         {feedbacks.length === 0 ? (
           <figure className="example-figure">
             <video controls playsInline muted preload="none" poster={poster} width="1024" height="604"
-              aria-label="Démonstration silencieuse de la sélection du bouton de livraison et de l’envoi d’un commentaire"
+              aria-label="Sélection d’un lien dans la visionneuse et envoi d’un commentaire"
               src={recording} />
-            <figcaption>Un exemple sur le bouton de livraison. <a href={example} download="exemple-feedback.png">Télécharger le PNG reçu <Download size={14} /></a></figcaption>
+            <figcaption>Exemple de commentaire sur le lien du formulaire. <a href={example} download="exemple-feedback.png">Télécharger le PNG reçu <Download size={14} /></a></figcaption>
           </figure>
         ) : (
           <ul className="feedback-list">{feedbacks.map(({ id, message, screenshot, target, bounds, pageKey }) => (

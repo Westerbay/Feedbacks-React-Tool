@@ -12,7 +12,7 @@ export function usePageMotion(page: RefObject<HTMLDivElement | null>) {
         if (!preference.matches) entry.target.classList.add('arrived')
       }
     }, { threshold: 0.15 })
-    const parts = page.current.querySelectorAll('.hero h1, .hero-bottom > *, .stage-image, .product-copy > *, .checkout-intro > *, .checkout > section, .notes-intro > *, .example-figure, .integration-grid > div, .footer > a')
+    const parts = page.current.querySelectorAll('.hero h1, .hero-bottom > *, .stage-image, .viewer-controls > *, .form-intro > *, .scenario-form > section, .notes-intro > *, .example-figure, .integration-grid > div, .footer > a')
     parts.forEach((part) => observer.observe(part))
     return () => observer.disconnect()
   }, [page])
