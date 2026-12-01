@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
+import { CodeBlock } from './CodeBlock'
 import type { Feedback, FeedbackDraft } from '@westerbay/react-feedback'
 import example from './media/exemple-capture.png'
 import poster from './media/exemple-video.webp'
@@ -45,7 +46,12 @@ export function FeedbackLog({ feedbacks }: { feedbacks: readonly DemoFeedback[] 
             <li key={id}>
               <p>{message}</p>
               {screenshot && <Capture screenshot={screenshot} />}
-              <details><summary>Données du retour</summary><pre><code>{JSON.stringify({ message, pageKey, target, bounds }, null, 2)}</code></pre></details>
+              <details>
+                <summary>Données du retour</summary>
+                <CodeBlock language="json" label="Données JSON du retour">
+                  {JSON.stringify({ message, pageKey, target, bounds }, null, 2)}
+                </CodeBlock>
+              </details>
             </li>
           ))}</ul>
         )}

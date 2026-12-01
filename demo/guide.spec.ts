@@ -99,6 +99,27 @@ test('activates the widget from the header and switches the viewer image', async
   await expect(page.getByRole('heading', { name: 'Formulaire de test' })).toBeInViewport()
 })
 
+test('anchors a feedback to the viewer paragraph inside its focusable section', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Sélectionner un élément' }).click()
+  const paragraph = page.getByText(/^En mode annotation/)
+  const bounds = await paragraph.boundingBox()
+  if (!bounds) throw new Error('Viewer instructions are missing')
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+  const composer = page.getByRole('textbox', { name: 'Ajouter un commentaire' })
+  const message = 'Préciser le sens de « détail » ici.'
+  await composer.fill(message)
+  await composer.press('Enter')
+  await page.getByRole('button', { name: 'Quitter le mode feedback' }).click()
+  const log = page.getByRole('region', { name: 'Vos retours' })
+  await log.getByText('Données du retour').click()
+  const payload = JSON.parse(await log.getByLabel('Données JSON du retour').innerText())
+  expect(payload.message).toBe(message)
+  expect(payload.target.kind).toBe('path')
+  expect(payload.target.steps.at(-1).tag).toBe('p')
+  expect(payload.bounds.width).toBeCloseTo(bounds.width, 0)
+})
+
 test('keeps navigation, code and long scenario names within the available width', async ({ page }) => {
   await page.goto('./')
   const name = page.getByRole('textbox', { name: 'Nom du scénario' })

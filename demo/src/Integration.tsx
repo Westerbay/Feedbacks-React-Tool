@@ -1,8 +1,20 @@
 import { ArrowUpRight } from 'lucide-react'
+import { CodeBlock } from './CodeBlock'
 
 const repository = 'https://github.com/Westerbay/Feedbacks-React-Tool'
 export const guideUrl = repository + '#intégration'
 export { repository }
+
+const example = `import { FeedbackWidget }
+  from '@westerbay/react-feedback'
+import '@westerbay/react-feedback/style.css'
+
+<FeedbackWidget
+  enabled={isPreview}
+  feedbacks={feedbacks}
+  captureScreenshot
+  onSubmit={saveFeedback}
+/>`
 
 export function Integration() {
   return (
@@ -15,7 +27,7 @@ export function Integration() {
         </div>
         <div className="code-sample">
           <div className="code-title">App.tsx</div>
-          <pre tabIndex={0} aria-label="Extrait d’intégration React"><code><span className="token">import</span>{' { FeedbackWidget }\n  from '}<span className="string">'@westerbay/react-feedback'</span>{'\n'}<span className="token">import</span>{' '}<span className="string">'@westerbay/react-feedback/style.css'</span>{'\n\n<'}<span className="component">FeedbackWidget</span>{'\n  enabled={isPreview}\n  feedbacks={feedbacks}\n  captureScreenshot\n  onSubmit={saveFeedback}\n/>'}</code></pre>
+          <CodeBlock language="tsx" label="Extrait d’intégration React">{example}</CodeBlock>
           <p><code>saveFeedback(draft, screenshot?)</code> reçoit le texte, la page, la cible et ses coordonnées dans <code>draft</code>, puis un PNG quand la capture est disponible.</p>
         </div>
       </div>
