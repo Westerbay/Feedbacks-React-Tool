@@ -24,8 +24,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run demo:build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox
       - run: npm run test:demo
+      - run: npm run test:demo -- --browser firefox screenshots.spec.ts
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
