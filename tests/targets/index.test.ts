@@ -6,6 +6,20 @@ beforeEach(() => {
 })
 
 describe('DOM selection', () => {
+  it('keeps content inside a programmatically focused section individually selectable', () => {
+    document.body.innerHTML = `
+      <section tabindex="-1">
+        <p>Viewer instructions</p>
+        <button tabindex="-1"><span>Zoom</span></button>
+        <div tabindex="0"><em>Custom control</em></div>
+      </section>
+    `
+    const paragraph = document.querySelector('p')!
+    expect(normalizeTarget(paragraph)).toBe(paragraph)
+    expect(normalizeTarget(document.querySelector('span')!)).toBe(document.querySelector('button'))
+    expect(normalizeTarget(document.querySelector('em')!)).toBe(document.querySelector('div'))
+  })
+
   it('uses the surrounding button for an SVG icon and captures its viewport rectangle', () => {
     document.body.innerHTML = '<button id="pay"><svg><path /></svg></button>'
     const button = document.querySelector('button')!
