@@ -136,6 +136,29 @@ dd { margin: 0; }
 .qa select, .qa button { padding: 6px 8px; }
 .qa pre { max-width: 100%; overflow: auto; }
 
+.qa-captures { display: grid; gap: 10px; min-width: 0; }
+.qa-capture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 24rem));
+  gap: 12px;
+}
+
+.qa-capture {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #dfd4c6;
+  border-radius: 8px;
+  background: #fffcf7;
+}
+
+.qa-capture img { display: block; max-width: 100%; height: auto; }
+.qa-capture figcaption {
+  padding: 8px 12px;
+  border-top: 1px solid #dfd4c6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 620px) {
   .checkout { grid-template-columns: minmax(0, 1fr); }
 }

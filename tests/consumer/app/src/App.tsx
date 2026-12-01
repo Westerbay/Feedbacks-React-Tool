@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { FeedbackWidget, type Feedback, type FeedbackDraft } from '@westerbay/react-feedback'
+import { FeedbackCapture } from './FeedbackCapture'
 
 type SubmitMode = 'accept' | 'fail' | 'hold'
 type PayPosition = 'original' | 'moved' | 'absent' | 'duplicate'
+type DemoFeedback = Feedback & { screenshot?: Blob }
 
 const checkout = '/commande'
 const payId = 'checkout.pay'
@@ -21,15 +23,16 @@ const shippingComment: Feedback = {
 export function App() {
   const [enabled, setEnabled] = useState(true)
   const [pageKey, setPageKey] = useState(checkout)
-  const [feedbacks, setFeedbacks] = useState<Feedback[]>([])
+  const [feedbacks, setFeedbacks] = useState<DemoFeedback[]>([])
   const [payPosition, setPayPosition] = useState<PayPosition>('original')
   const [payments, setPayments] = useState(0)
   const [submitMode, setSubmitMode] = useState<SubmitMode>('accept')
   const [drafts, setDrafts] = useState<FeedbackDraft[]>([])
   const [pendingCount, setPendingCount] = useState(0)
   const pending = useRef<Array<() => void>>([])
+  const captures = feedbacks.flatMap(({ id, message, screenshot }) => screenshot ? [{ id, message, screenshot }] : [])
 
-  async function submit(draft: FeedbackDraft) {
+  async function submit(draft: FeedbackDraft, screenshot?: Blob) {
     setDrafts((current) => [...current, draft])
     if (submitMode === 'fail') {
       setSubmitMode('accept')
@@ -42,7 +45,7 @@ export function App() {
       })
     }
     const { message, pageKey, target } = draft
-    setFeedbacks((current) => [...current, { id: crypto.randomUUID(), message, pageKey, target }])
+    setFeedbacks((current) => [...current, { id: crypto.randomUUID(), message, pageKey, target, screenshot }])
   }
 
   function releasePending() {
@@ -79,7 +82,7 @@ export function App() {
       <main>
         <h1>Finaliser la commande</h1>
         <div className="checkout">
-          <section className="summary" aria-labelledby="summary-title">
+          <section className="summary" aria-labelledby="summary-title" data-feedback-capture>
             <h2 id="summary-title">Récapitulatif</h2>
             <div className="product">
               <div className="swatch" aria-hidden="true" />
@@ -153,9 +156,19 @@ export function App() {
               <pre data-testid="last-draft">{JSON.stringify(drafts.at(-1), null, 2)}</pre>
             </details>
           )}
+          {captures.length > 0 && (
+            <section className="qa-captures" aria-labelledby="captures-title" data-feedback-redact>
+              <h3 id="captures-title">Captures reçues</h3>
+              <div className="qa-capture-grid">
+                {captures.map(({ id, message, screenshot }) => (
+                  <FeedbackCapture key={id} message={message} screenshot={screenshot} />
+                ))}
+              </div>
+            </section>
+          )}
         </section>
       </main>
-      <FeedbackWidget enabled={enabled} pageKey={pageKey} feedbacks={feedbacks} onSubmit={submit}
+      <FeedbackWidget enabled={enabled} captureScreenshot pageKey={pageKey} feedbacks={feedbacks} onSubmit={submit}
         onEdit={editFeedback} onDelete={deleteFeedback} />
     </>
   )
