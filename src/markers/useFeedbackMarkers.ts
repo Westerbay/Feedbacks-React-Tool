@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { isComposingComment } from '../composer/commentKeyboard.js'
+import { isComposingKey } from '../keyboard.js'
 import type { Feedback, FeedbackActions } from '../contracts.js'
 import type { CommentMutations } from '../useFeedbackWidget.js'
 import { useMarkerGroups } from './useMarkerGroups.js'
@@ -42,7 +42,7 @@ export function useFeedbackMarkers({
   }
 
   function handleEscape(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || isComposingComment(event) || event.defaultPrevented || !active) return
+    if (event.key !== 'Escape' || isComposingKey(event.nativeEvent) || event.defaultPrevented || !active) return
     event.preventDefault()
     event.stopPropagation()
     closeReader()

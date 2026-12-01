@@ -1,6 +1,7 @@
 import { autoUpdate } from '@floating-ui/dom'
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import { isComposingKey } from '../keyboard.js'
 import type { FeedbackDraft } from '../contracts.js'
 import { captureBounds, captureSelection, normalizeTarget } from '../targets/index.js'
 import type { TargetSelection } from '../targets/index.js'
@@ -193,6 +194,7 @@ export function useFeedbackInspector({ widgetRoot, focusOnMount = true, onSelect
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (isComposingKey(event.nativeEvent)) return
     const { key } = event
     if (key !== 'Escape' && key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Enter') return
     event.preventDefault()

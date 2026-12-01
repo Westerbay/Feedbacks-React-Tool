@@ -57,6 +57,8 @@ describe('FeedbackComposer', () => {
     fireEvent.keyDown(composer.input, { key: 'Enter' })
     expect(composer.onSubmit).not.toHaveBeenCalled()
 
+    fireEvent.keyDown(composer.input, { key: 'Escape', keyCode: 229 })
+    expect(composer.onCancel).not.toHaveBeenCalled()
     fireEvent.keyDown(composer.input, { key: 'Escape' })
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(composer.onCancel).toHaveBeenCalledTimes(2)

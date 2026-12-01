@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent, RefObject } from 'react'
-import { isComposingComment, submitCommentOnEnter } from '../composer/commentKeyboard.js'
+import { submitCommentOnEnter } from '../composer/commentKeyboard.js'
+import { isComposingKey } from '../keyboard.js'
 import type { Feedback, FeedbackActions } from '../contracts.js'
 import type { CommentMutations } from '../useFeedbackWidget.js'
 
@@ -111,7 +112,7 @@ export function useCommentActions({
   }
 
   function handleEscape(event: KeyboardEvent<HTMLLIElement>) {
-    if (event.key !== 'Escape' || visibleMode === 'closed' || isComposingComment(event)) return
+    if (event.key !== 'Escape' || visibleMode === 'closed' || isComposingKey(event.nativeEvent)) return
     event.preventDefault()
     event.stopPropagation()
     close()

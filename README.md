@@ -62,7 +62,7 @@ Pour activer **Modifier** ou **Supprimer**, fournissez `onEdit(id, message)` ou 
 
 Passez `captureScreenshot` au widget pour capturer la zone dès la sélection. Le widget cadre l’élément en bleu dans l’image et transmet un `Blob` PNG comme deuxième argument de `onSubmit(draft, screenshot?)`. Le JSON de `draft` garde le même format. Votre application peut joindre le fichier à une `FormData` ou le téléverser séparément.
 
-La capture prend le parent de l’élément par défaut. Placez `data-feedback-capture` sur un conteneur pour choisir la zone de contexte. Pour un conteneur aussi grand que la page, le widget essaie de capturer l’élément seul. Les champs de formulaire et les zones marquées `data-feedback-redact` sont masqués dans l’image. Si la capture échoue ou dépasse son délai, le widget soumet le commentaire seul.
+La capture prend le parent de l’élément par défaut. Placez `data-feedback-capture` sur un conteneur pour choisir la zone de contexte. Pour un conteneur aussi grand que la page, le widget essaie de capturer l’élément seul. Les champs de formulaire et les zones marquées `data-feedback-redact` sont masqués dans l’image. Pour un contexte qui contient un média privé (canvas, vidéo ou iframe), le widget essaie de capturer uniquement la cible. Une zone de capture située dans un champ ou une zone éditable est écartée. Si la capture échoue ou dépasse son délai, le widget soumet le commentaire seul.
 
 ## Cibler une zone durable
 
