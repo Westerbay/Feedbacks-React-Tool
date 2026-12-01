@@ -11,7 +11,7 @@ const interactiveSelector = [
   'a[href]', 'area[href]', 'button', 'input:not([type="hidden"])', 'select',
   'textarea', 'summary', 'audio[controls]', 'video[controls]',
   '[contenteditable=""]', '[contenteditable="true"]', '[contenteditable="plaintext-only"]',
-  '[tabindex]', '[role~="button"]', '[role~="link"]', '[role~="checkbox"]',
+  '[role~="button"]', '[role~="link"]', '[role~="checkbox"]',
   '[role~="radio"]', '[role~="switch"]', '[role~="tab"]', '[role~="menuitem"]',
   '[role~="menuitemcheckbox"]', '[role~="menuitemradio"]', '[role~="combobox"]',
   '[role~="listbox"]', '[role~="option"]', '[role~="slider"]', '[role~="spinbutton"]',
@@ -44,7 +44,9 @@ export function normalizeTarget(element: Element, widgetRoot?: Element | null): 
   for (let current: Element | null = element; current; current = current.parentElement) {
     const key = current.getAttribute(feedbackAttribute)
     if (key && findUnique(document, feedbackAttribute, key, widgetRoot) === current) return current
-    if (!control && current.matches(interactiveSelector)) control = current
+    // Sections targeted by skip links often use tabindex="-1" for programmatic focus.
+    const tabIndex = Number.parseInt(current.getAttribute('tabindex') ?? '', 10)
+    if (!control && (tabIndex >= 0 || current.matches(interactiveSelector))) control = current
     if (current === body) break
   }
   return control ?? element

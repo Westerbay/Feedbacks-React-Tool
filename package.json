@@ -25,6 +25,9 @@
     "test": "vitest run",
     "test:packed": "node scripts/test-packed.mjs",
     "demo": "node scripts/test-packed.mjs --demo",
+    "demo:build": "npm run build && tsc -p demo/tsconfig.json && vite build demo",
+    "demo:preview": "vite preview demo",
+    "test:demo": "playwright test --config playwright.demo.config.ts",
     "prepack": "npm run build"
   },
   "peerDependencies": {
@@ -40,9 +43,11 @@
     "@playwright/test": "^1.65.1",
     "@testing-library/react": "^16.3.0",
     "@types/node": "^22.0.0",
+    "@types/prismjs": "^1.26.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "jsdom": "^27.0.0",
+    "prismjs": "^1.30.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "~5.9.3",
