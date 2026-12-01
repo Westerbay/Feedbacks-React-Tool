@@ -78,7 +78,17 @@ Ouvrez la bulle pour choisir une zone à la souris ou au toucher. Au clavier, ut
 
 Les repères suivent les éléments visibles de la page. La V1 couvre le DOM du document principal et les superpositions CSS ordinaires. Les dialogues modaux natifs, le plein écran et le contenu interne des iframes et des Shadow Roots sont hors de ce périmètre.
 
-## Essayer et vérifier
+## Démo interactive
+
+[Ouvrir la démo GitHub Pages](https://westerbay.github.io/Feedbacks-React-Tool/)
+
+Testez le widget sur le formulaire de livraison et la boîte de confirmation de la commande simulée. Envoyez un retour, puis ouvrez son repère pour le modifier ou le supprimer. Le panneau **Vos retours** affiche les captures disponibles. Les données restent en mémoire dans l’onglet et disparaissent au rechargement.
+
+Pour prévisualiser le build public en local, lancez `npm run demo:build` puis `npm run demo:preview`. Le site est servi sous `/Feedbacks-React-Tool/`. Pour vérifier les parcours de cette démo après le build, installez Chromium avec `npx playwright install chromium` puis lancez `npm run test:demo`.
+
+GitHub Actions construit et teste la démo sur les PR vers `main`. Une mise à jour de `main` publie le build après ces vérifications.
+
+## Recette du paquet
 
 ```sh
 npm ci

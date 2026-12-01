@@ -25,6 +25,9 @@
     "test": "vitest run",
     "test:packed": "node scripts/test-packed.mjs",
     "demo": "node scripts/test-packed.mjs --demo",
+    "demo:build": "npm run build && tsc -p demo/tsconfig.json && vite build demo",
+    "demo:preview": "vite preview demo",
+    "test:demo": "playwright test --config playwright.demo.config.ts",
     "prepack": "npm run build"
   },
   "peerDependencies": {
