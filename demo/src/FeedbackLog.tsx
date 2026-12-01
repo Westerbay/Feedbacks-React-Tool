@@ -26,7 +26,7 @@ function Capture({ screenshot }: { screenshot: Blob }) {
 
 export function FeedbackLog({ feedbacks }: { feedbacks: readonly DemoFeedback[] }) {
   return (
-    <section id="retours" className="notes" aria-labelledby="feedback-title" data-feedback-redact>
+    <section id="retours" className="notes" aria-labelledby="feedback-title">
       <div className="wrap notes-grid">
         <div className="notes-intro">
           <h2 id="feedback-title">Vos retours</h2>
@@ -42,7 +42,7 @@ export function FeedbackLog({ feedbacks }: { feedbacks: readonly DemoFeedback[] 
             <figcaption>Exemple de commentaire sur le lien du formulaire. <a href={example} download="exemple-feedback.png">Télécharger le PNG reçu <Download size={14} /></a></figcaption>
           </figure>
         ) : (
-          <ul className="feedback-list">{feedbacks.map(({ id, message, screenshot, target, bounds, pageKey }) => (
+          <ul className="feedback-list" data-feedback-redact>{feedbacks.map(({ id, message, screenshot, target, bounds, pageKey }) => (
             <li key={id}>
               <p>{message}</p>
               {screenshot && <Capture screenshot={screenshot} />}
