@@ -58,7 +58,9 @@ export function useFeedbackComposer({
     setStatus('sending')
     try {
       const attachment = screenshot ? await screenshot : undefined
-      if (!inputRef.current) return
+      // Closing annotation mode can unmount the form while an image is loading.
+      // Deliver the submitted draft only while its original page session is still mounted.
+      if (!inputRef.current && !widgetRoot?.isConnected) return
       const draft = { ...selection, message: cleanedMessage }
       if (attachment) await onSubmit(draft, attachment)
       else await onSubmit(draft)

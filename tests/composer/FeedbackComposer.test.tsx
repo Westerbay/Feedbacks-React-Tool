@@ -115,6 +115,22 @@ describe('FeedbackComposer', () => {
     })
   })
 
+  it.each([true, false])('delivers a submitted draft after closing only if the page session remains mounted (%s)', async (samePage) => {
+    const capture = deferSubmission()
+    const png = new Blob(['image'], { type: 'image/png' })
+    const session = render(<div />)
+    const onSubmit = vi.fn()
+    const form = render(<FeedbackComposer selection={selection} widgetRoot={session.container}
+      screenshot={capture.promise.then(() => png)} onSubmit={onSubmit} onCancel={vi.fn()} onSuccess={vi.fn()} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Le fond du bandeau' } })
+    fireEvent.submit(screen.getByRole('form'))
+    form.unmount()
+    if (!samePage) session.container.remove()
+    await act(async () => capture.resolve())
+    if (samePage) expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...selection, message: 'Le fond du bandeau' }, png)
+    else expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it.each(['résolution', 'rejet'])('ignores a late %s after unmount', async (result) => {
     const pending = deferSubmission()
     const previous = openComposer(vi.fn(() => pending.promise))

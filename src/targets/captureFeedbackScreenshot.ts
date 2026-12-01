@@ -1,3 +1,4 @@
+import { createCaptureBackdrop } from './captureBackdrop.js'
 import { captureBounds } from './index.js'
 
 const maxScopeSide = 1600
@@ -39,15 +40,6 @@ function redactScreenshot(clone: Node) {
   }
 }
 
-function getAncestorBackgrounds(element: HTMLElement) {
-  const layers = []
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    const color = getComputedStyle(parent).backgroundColor
-    if (color !== 'rgba(0, 0, 0, 0)') layers.push({ color, bounds: captureBounds(parent) })
-  }
-  return layers
-}
-
 async function renderScreenshot(target: Element): Promise<Blob | undefined> {
   const { domToCanvas } = await import('modern-screenshot')
   if (!target.isConnected) return
@@ -64,9 +56,11 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
   const bottom = Math.min(area.height, bounds.y + bounds.height - area.y)
   if (right <= left || bottom <= top) return
 
-  const backgrounds = getAncestorBackgrounds(scope.element)
+  const backdrop = createCaptureBackdrop(scope.element, area)
   let privateMediaFound = false
   const canvas = await domToCanvas(scope.element, {
+    width: Math.floor(area.width),
+    height: Math.floor(area.height),
     scale: 1,
     maximumCanvasSize: maxImageSide,
     timeout: 1500,
@@ -77,7 +71,15 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
       privateMediaFound = true
       return false
     },
-    onCloneNode: redactScreenshot,
+    onCloneNode(clone) {
+      redactScreenshot(clone)
+      // Let the renderer embed background URLs alongside the content's own assets.
+      clone.appendChild(backdrop)
+    },
+    onCreateForeignObjectSvg(svg) {
+      // Paint the background behind the original clone, outside its layout and clipping.
+      svg.prepend(backdrop)
+    },
   })
   if (privateMediaFound || scope.element.closest(privateContent)) return
   const paint = canvas.getContext('2d')
@@ -85,16 +87,6 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
 
   const scaleX = canvas.width / area.width
   const scaleY = canvas.height / area.height
-  // The clone omits its ancestors. Composite their colors behind its pixels, nearest first.
-  paint.save()
-  paint.globalCompositeOperation = 'destination-over'
-  paint.scale(scaleX, scaleY)
-  for (const { color, bounds } of backgrounds) {
-    paint.fillStyle = color
-    paint.fillRect(bounds.x - area.x, bounds.y - area.y, bounds.width, bounds.height)
-  }
-  paint.restore()
-
   const width = (right - left) * scaleX
   const height = (bottom - top) * scaleY
   const inset = Math.min(1.5, width / 4, height / 4)

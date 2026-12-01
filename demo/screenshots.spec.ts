@@ -42,3 +42,46 @@ test('captures the feedback instructions while protecting existing comments and 
   const third = await commentOn(page, image, 'Sur une capture.')
   await expect(third.getByRole('img')).toHaveCount(0)
 })
+
+for (const attachment of ['scroll', 'fixed']) {
+  test(`keeps an ancestor's gradient aligned over a ${attachment} background photo`, async ({ page }) => {
+    await page.goto('./')
+    const photo = await page.locator('.stage-image').evaluate((img: HTMLImageElement) => img.currentSrc)
+    // Place the capture off-centre so painting either background at the crop's size is observable.
+    await page.addStyleTag({ content: `
+      #integration { background: url("${photo}") 63% 70% / cover no-repeat ${attachment} #303030; }
+      .integration-grid { background: linear-gradient(110deg, #ea4065cc, transparent 80%); }
+      .integration-grid > div:first-child { padding: 18px; }
+    ` })
+    const scope = page.locator('.integration-grid > div').first()
+    const reference = await scope.screenshot({ scale: 'css' })
+    const entry = await commentOn(page, scope.getByText(/^Montez le widget/), 'Vérifier le décor.')
+    const differences = await entry.getByRole('img').evaluate(async (img: HTMLImageElement, reference) => {
+      const original = new Image()
+      original.src = 'data:image/png;base64,' + reference
+      await Promise.all([img.decode(), original.decode()])
+      const canvas = document.createElement('canvas')
+      canvas.width = img.naturalWidth
+      canvas.height = img.naturalHeight
+      const ctx = canvas.getContext('2d')!
+      function sample(image: HTMLImageElement) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(image, 0, 0)
+        const channels = []
+        // Average small patches to tolerate subpixel rasterization of the photo texture.
+        for (const x of [8, canvas.width - 8]) {
+          for (const y of [8, Math.floor(canvas.height / 2), canvas.height - 8]) {
+            const { data } = ctx.getImageData(x - 4, y - 4, 9, 9)
+            const sums = [0, 0, 0, 0]
+            data.forEach((value, i) => { sums[i % 4] += value })
+            channels.push(...sums.map(sum => sum / 81))
+          }
+        }
+        return channels
+      }
+      const expected = sample(original)
+      return sample(img).map((value, i) => Math.abs(value - expected[i]))
+    }, reference.toString('base64'))
+    expect(Math.max(...differences)).toBeLessThanOrEqual(5)
+  })
+}
