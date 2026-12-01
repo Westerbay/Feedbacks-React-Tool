@@ -1,51 +1,33 @@
+import { recordFixedBackground, type FixedBackgrounds } from './fixedBackgrounds.js'
 import { captureBounds } from './index.js'
 
-const imageProperties = [
-  'background-image', 'background-position', 'background-size', 'background-repeat',
-  'background-origin', 'background-clip', 'background-blend-mode',
+const backgroundProperties = [
+  'background-color', 'background-image', 'background-position', 'background-size',
+  'background-repeat', 'background-origin', 'background-clip', 'background-blend-mode',
+  'background-attachment', 'border-radius', 'border-width', 'padding',
 ]
-
-function backgroundBox(doc: Document, x: number, y: number, width: number, height: number) {
-  const box = doc.createElement('div')
-  Object.assign(box.style, {
-    position: 'absolute', boxSizing: 'border-box',
-    left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
-  })
-  return box
-}
 
 export function createCaptureBackdrop(scope: HTMLElement, area: ReturnType<typeof captureBounds>) {
   const doc = scope.ownerDocument
-  const backdrop = doc.createElementNS('http://www.w3.org/2000/svg', 'foreignObject')
-  backdrop.setAttribute('width', '100%')
-  backdrop.setAttribute('height', '100%')
+  const backdrop = doc.createElement('div')
+  backdrop.style.cssText = 'position:absolute;inset:0;overflow:hidden;z-index:-1'
+  const fixedBoxes: FixedBackgrounds = new Map()
 
   for (let parent = scope.parentElement; parent; parent = parent.parentElement) {
     const css = getComputedStyle(parent)
     if (css.backgroundImage === 'none' && css.backgroundColor === 'rgba(0, 0, 0, 0)') continue
 
     const { x, y, width, height } = captureBounds(parent)
-    const layer = backgroundBox(doc, x - area.x, y - area.y, width, height)
-    layer.style.backgroundColor = css.backgroundColor
-    layer.style.borderRadius = css.borderRadius
-    let imageBox = layer
-    if (css.backgroundAttachment === 'fixed' && css.backgroundClip === 'border-box' && css.backgroundBlendMode === 'normal') {
-      // Size fixed images against the page viewport and clip them at the section.
-      imageBox = backgroundBox(doc, -x, -y, doc.documentElement.clientWidth, doc.documentElement.clientHeight)
-      layer.style.overflow = 'hidden'
-      layer.append(imageBox)
-    } else {
-      // Transparent borders and padding preserve the background-origin and clip boxes.
-      layer.style.borderStyle = 'solid'
-      layer.style.borderColor = 'transparent'
-      layer.style.borderWidth = css.borderWidth
-      layer.style.padding = css.padding
-      layer.style.backgroundAttachment = css.backgroundAttachment
+    const layer = doc.createElement('div')
+    Object.assign(layer.style, {
+      position: 'absolute', boxSizing: 'border-box', borderStyle: 'solid', borderColor: 'transparent',
+      left: `${x - area.x}px`, top: `${y - area.y}px`, width: `${width}px`, height: `${height}px`,
+    })
+    for (const property of backgroundProperties) {
+      layer.style.setProperty(property, css.getPropertyValue(property))
     }
-    for (const property of imageProperties) {
-      imageBox.style.setProperty(property, css.getPropertyValue(property))
-    }
+    if (css.backgroundAttachment.includes('fixed')) recordFixedBackground(fixedBoxes, layer, parent)
     backdrop.prepend(layer)
   }
-  return backdrop
+  return { backdrop, fixedBoxes }
 }

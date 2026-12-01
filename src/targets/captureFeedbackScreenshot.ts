@@ -1,3 +1,4 @@
+import { matchFixedBackgrounds, rebaseFixedBackgrounds } from './fixedBackgrounds.js'
 import { createCaptureBackdrop } from './captureBackdrop.js'
 import { captureBounds } from './index.js'
 
@@ -41,7 +42,7 @@ function redactScreenshot(clone: Node) {
 }
 
 async function renderScreenshot(target: Element): Promise<Blob | undefined> {
-  const { domToCanvas } = await import('modern-screenshot')
+  const { renderCaptureCanvas } = await import('./renderCaptureCanvas.js')
   if (!target.isConnected) return
 
   const context = target.closest('[data-feedback-capture]') ?? target.parentElement
@@ -56,9 +57,11 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
   const bottom = Math.min(area.height, bounds.y + bounds.height - area.y)
   if (right <= left || bottom <= top) return
 
-  const backdrop = createCaptureBackdrop(scope.element, area)
+  const { backdrop, fixedBoxes } = createCaptureBackdrop(scope.element, area)
+  const doc = scope.element.ownerDocument
+  const sources: Element[] = [scope.element]
   let privateMediaFound = false
-  const canvas = await domToCanvas(scope.element, {
+  const canvas = await renderCaptureCanvas(scope.element, {
     width: Math.floor(area.width),
     height: Math.floor(area.height),
     scale: 1,
@@ -66,19 +69,35 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
     timeout: 1500,
     features: { restoreScrollPosition: true },
     filter: (node) => {
-      if (!isPrivateMedia(node)) return true
+      if (!isPrivateMedia(node)) {
+        if (node instanceof Element) sources.push(node)
+        return true
+      }
       // The DOM can change between measuring and cloning the scope.
       privateMediaFound = true
       return false
     },
     onCloneNode(clone) {
+      if (!(clone instanceof HTMLElement)) return
+      matchFixedBackgrounds(clone, sources, fixedBoxes)
       redactScreenshot(clone)
       // Let the renderer embed background URLs alongside the content's own assets.
       clone.appendChild(backdrop)
     },
-    onCreateForeignObjectSvg(svg) {
-      // Paint the background behind the original clone, outside its layout and clipping.
-      svg.prepend(backdrop)
+    onEmbedNode(clone) {
+      // Only wrap image URLs after the renderer has embedded their bytes.
+      for (const [box, viewport] of fixedBoxes) {
+        if (clone.contains(box)) rebaseFixedBackgrounds(box, viewport)
+      }
+    },
+    onCreateForeignObjectSvg() {
+      // Keep foreground and backdrop in one stacking context across SVG renderers.
+      const content = backdrop.parentElement
+      if (!content) return
+      const scene = doc.createElement('div')
+      scene.style.cssText = 'position:relative;isolation:isolate;width:100%;height:100%'
+      content.replaceWith(scene)
+      scene.append(backdrop, content)
     },
   })
   if (privateMediaFound || scope.element.closest(privateContent)) return
