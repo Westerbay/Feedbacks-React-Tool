@@ -1,18 +1,16 @@
 import { useState, type FormEvent, type RefObject } from 'react'
 import { ArrowRight, CheckCircle2, ChevronDown } from 'lucide-react'
-import linen from './linen.webp'
+import { fabrics, itemPrice, price, type Fabric } from './catalog'
 
 const deliveries = [
   { id: 'relay', label: 'Point relais', detail: '3 à 5 jours ouvrés', cost: 3.9 },
   { id: 'home', label: 'À domicile', detail: '2 à 3 jours ouvrés', cost: 5.9 },
 ] as const
-const itemPrice = 36
-const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
-export const price = (amount: number) => euro.format(amount)
 
 export type Order = { name: string; total: number }
 export type Review = Order & { deliveryLabel: string; destination: string }
 type CheckoutProps = {
+  fabric: Fabric
   onReview: (review: Review) => void
   onRestart: () => void
   order: Order | null
@@ -20,7 +18,7 @@ type CheckoutProps = {
   confirmation: RefObject<HTMLParagraphElement | null>
 }
 
-export function Checkout({ onReview, onRestart, order, reviewTrigger, confirmation }: CheckoutProps) {
+export function Checkout({ fabric, onReview, onRestart, order, reviewTrigger, confirmation }: CheckoutProps) {
   const [deliveryId, setDeliveryId] = useState<string>(deliveries[0].id)
   const [gift, setGift] = useState(false)
   const delivery = deliveries.find(({ id }) => id === deliveryId) ?? deliveries[0]
@@ -39,10 +37,10 @@ export function Checkout({ onReview, onRestart, order, reviewTrigger, confirmati
   }
 
   return (
-    <section className="shop" aria-labelledby="checkout-title">
-      <header className="shop-header">
-        <h2 id="checkout-title">Atelier<span aria-hidden="true">.</span></h2>
-        <span>Commande simulée</span>
+    <section className="shop" id="livraison" aria-labelledby="checkout-title" tabIndex={-1} data-ui>
+      <header className="checkout-intro">
+        <h2 id="checkout-title">La commande.</h2>
+        <p>Essayez la bulle en bas à droite sur un champ ou sur la fenêtre de confirmation. Cette commande est fictive.</p>
       </header>
       <form className="checkout" onSubmit={review} aria-label="Commande Atelier">
         <section className="delivery" aria-labelledby="delivery-title" data-feedback-capture>
@@ -83,8 +81,8 @@ export function Checkout({ onReview, onRestart, order, reviewTrigger, confirmati
         <section className="summary" aria-labelledby="summary-title" data-feedback-capture>
           <h3 id="summary-title">Récapitulatif</h3>
           <div className="product" data-feedback-id="checkout.product">
-            <img src={linen} alt="Sets en lin naturel et terracotta" width="672" height="274" />
-            <div><strong>Sets de table en lin</strong><small>Naturel · En lot de deux</small></div>
+            <img src={fabrics[fabric].detail} alt="" width="90" height="74" />
+            <div><strong>Sets de table en lin</strong><small>{fabrics[fabric].label} · Lot de deux</small></div>
           </div>
           <dl className="amounts">
             <div><dt>Articles</dt><dd>{price(itemPrice)}</dd></div>

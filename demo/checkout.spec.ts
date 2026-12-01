@@ -82,5 +82,19 @@ test('annotates the open confirmation and synchronizes its capture through edit 
   await exit.click()
   await checkoutDialog.getByRole('button', { name: 'Retour' }).click()
   await expect(feedbackLog).toContainText('0 commentaires')
-  await expect(feedbackLog.getByRole('img')).toHaveCount(0)
+  await expect(capture).toHaveCount(0)
+  await expect(feedbackLog.getByText('Données du retour')).toHaveCount(0)
+})
+
+test('starts a real annotation from the hero and keeps the selected fabric through checkout', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Annoter la boutique' }).click()
+  await expect(page.getByRole('group', { name: /^Sélectionner un élément/ })).toBeFocused()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('radio', { name: 'Naturel', exact: true }).check()
+  await page.getByRole('button', { name: 'Voir la matière' }).click()
+  await expect(page.getByRole('button', { name: 'Vue d’ensemble' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('link', { name: 'Choisir la livraison' }).click()
+  await expect(page.getByRole('region', { name: 'Récapitulatif' })).toContainText('Naturel · Lot de deux')
 })

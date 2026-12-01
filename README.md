@@ -82,7 +82,7 @@ Les repères suivent les éléments visibles de la page. La V1 couvre le DOM du 
 
 [Ouvrir la démo GitHub Pages](https://westerbay.github.io/Feedbacks-React-Tool/)
 
-Testez le widget sur le formulaire de livraison et la boîte de confirmation de la commande simulée. Envoyez un retour, puis ouvrez son repère pour le modifier ou le supprimer. Le panneau **Vos retours** affiche les captures disponibles. Les données restent en mémoire dans l’onglet et disparaissent au rechargement.
+La vitrine Atelier sert de guide interactif. Cliquez sur **Annoter la boutique** pour commenter la photo, un coloris, le formulaire de livraison ou la boîte de confirmation. **Vos retours** affiche le message, la cible, les coordonnées et le PNG disponible. Rouvrez le repère sur la page pour modifier ou supprimer le commentaire. La section **Dans votre projet** montre comment brancher le widget à votre application React. Les données restent en mémoire dans l’onglet et disparaissent au rechargement.
 
 Pour prévisualiser le build public en local, lancez `npm run demo:build` puis `npm run demo:preview`. Le site est servi sous `/Feedbacks-React-Tool/`. Pour vérifier les parcours de cette démo après le build, installez Chromium avec `npx playwright install chromium` puis lancez `npm run test:demo`.
 

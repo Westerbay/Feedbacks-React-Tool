@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
-import { price, type Review } from './Checkout'
+import type { Review } from './Checkout'
+import { price } from './catalog'
 
 type OrderDialogProps = { review: Review; onCancel: () => void; onConfirm: () => void }
 
