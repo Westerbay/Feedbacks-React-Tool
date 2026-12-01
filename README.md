@@ -58,6 +58,12 @@ Chargez les commentaires depuis votre API et passez-les via `feedbacks`. Dans `o
 
 Pour activer **Modifier** ou **Supprimer**, fournissez `onEdit(id, message)` ou `onDelete(id)`. Le widget attend le callback et conserve le brouillon ou la confirmation si la promesse échoue. La modification ou la suppression s’affiche quand votre application met à jour `feedbacks`. Passez `canEdit(feedback)` et `canDelete(feedback)` pour choisir quels commentaires proposent chaque action. Sans prédicat, l’action est proposée pour tout commentaire dès que son callback est fourni. Votre backend vérifie les droits à chaque requête.
 
+### Joindre une capture automatique
+
+Passez `captureScreenshot` au widget pour capturer la zone dès la sélection. Le widget cadre l’élément en bleu dans l’image et transmet un `Blob` PNG comme deuxième argument de `onSubmit(draft, screenshot?)`. Le JSON de `draft` garde le même format. Votre application peut joindre le fichier à une `FormData` ou le téléverser séparément.
+
+La capture prend le parent de l’élément par défaut. Placez `data-feedback-capture` sur un conteneur pour choisir la zone de contexte. Pour un conteneur aussi grand que la page, le widget essaie de capturer l’élément seul. Les champs de formulaire et les zones marquées `data-feedback-redact` sont masqués dans l’image. Si la capture échoue ou dépasse son délai, le widget soumet le commentaire seul.
+
 ## Cibler une zone durable
 
 ```tsx
@@ -76,16 +82,16 @@ Les repères suivent les éléments visibles de la page. La V1 couvre le DOM du 
 
 ```sh
 npm ci
-npx playwright install chromium
 npm run demo
 ```
 
-Ouvrez l’adresse locale affichée par la démo. Activez le feedback, choisissez « Payer » et envoyez un commentaire. Vérifiez que le compteur de paiements reste à zéro pendant la sélection. Rouvrez le repère, quittez avec Échap, puis cliquez normalement sur le bouton. La démo utilise des données en mémoire. Arrêtez-la avec Ctrl+C.
+Ouvrez l’adresse locale affichée par la démo. Activez le feedback, choisissez « Payer » et envoyez un commentaire. Vérifiez le bouton encadré dans **Captures reçues**, sous les commandes de recette. Le compteur de paiements reste à zéro pendant la sélection. Rouvrez le repère, quittez avec Échap, puis cliquez normalement sur le bouton. La démo utilise des données en mémoire. Arrêtez-la avec Ctrl+C.
 
 ```sh
 npm run typecheck
 npm test
 npm run build
+npx playwright install chromium
 npm run test:packed
 ```
 

@@ -44,6 +44,70 @@ test.beforeEach(async ({ page }) => {
   await expect(launcher(page)).toBeVisible()
 })
 
+test('automatically attaches a framed PNG with parent context and redacted fields', async ({ page }) => {
+  const expected = await pay(page).evaluate((target) => {
+    const region = target.closest<HTMLElement>('[data-feedback-capture]')!
+    region.insertAdjacentHTML('beforeend', `
+      <div data-feedback-redact style="background:#ff00ff;height:30px">Informations privées</div>
+      <input value="Données saisies" style="background:#ff00ff;height:30px;width:100%">
+    `)
+    const parent = region.getBoundingClientRect()
+    const button = target.getBoundingClientRect()
+    return {
+      width: parent.width,
+      height: parent.height,
+      outlineX: button.left + button.width / 2 - parent.left,
+      outlineY: button.top - parent.top + 1,
+    }
+  })
+  const captures = page.getByRole('region', { name: 'Captures reçues' })
+  await launcher(page).click()
+  await pickByMouse(page, pay(page))
+  await expect(editor(page).getByRole('img')).toHaveCount(0)
+  await expect(captures).toHaveCount(0)
+  await draft(page).fill('Rendre le paiement plus visible.')
+  await draft(page).press('Enter')
+  await expect(pin(page, 1)).toBeVisible()
+  await expect(captures.getByText('Rendre le paiement plus visible.')).toBeVisible()
+
+  const result = await captures.getByRole('img').evaluate(async (image: HTMLImageElement, bounds) => {
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.naturalWidth
+    canvas.height = image.naturalHeight
+    const paint = canvas.getContext('2d')!
+    paint.drawImage(image, 0, 0)
+    const x = Math.round(bounds.outlineX * canvas.width / bounds.width)
+    const y = Math.round(bounds.outlineY * canvas.height / bounds.height)
+    const outline = Array.from(paint.getImageData(x, y, 1, 1).data)
+    const background = Array.from(paint.getImageData(10, Math.floor(canvas.height / 2), 1, 1).data)
+    const pixels = paint.getImageData(0, 0, canvas.width, canvas.height).data
+    const exposesPrivateColor = pixels.some((channel, index) => (
+      index % 4 === 0 && channel === 255 && pixels[index + 1] === 0 && pixels[index + 2] === 255
+    ))
+    const type = (await (await fetch(image.src)).blob()).type
+    return { width: canvas.width, height: canvas.height, outline, background, exposesPrivateColor, type }
+  }, expected)
+  expect(Math.abs(result.width - expected.width)).toBeLessThan(1)
+  expect(Math.abs(result.height - expected.height)).toBeLessThan(1)
+  expect(result).toMatchObject({
+    type: 'image/png', outline: [0, 111, 234, 255], background: [255, 252, 247, 255], exposesPrivateColor: false,
+  })
+})
+
+test('submits the comment when PNG encoding fails', async ({ page }) => {
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.toBlob = (callback) => callback(null)
+  })
+  await launcher(page).click()
+  await pickByMouse(page, pay(page))
+  await draft(page).fill('Un retour utilisable sans capture.')
+  await draft(page).press('Enter')
+  await expect(pin(page, 1)).toBeVisible()
+  await expect(page.getByTestId('submit-count')).toHaveText('1')
+  await expect(page.getByRole('region', { name: 'Captures reçues' })).toHaveCount(0)
+})
+
 test('C2/C3 selects the SVG’s button and intercepts both payment and link navigation', async ({ page }) => {
   const link = page.getByRole('link', { name: 'Consulter les modalités de livraison' })
   const initialUrl = page.url()

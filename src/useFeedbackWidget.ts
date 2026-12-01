@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, SyntheticEvent } from 'react'
 import { captureSelection, type TargetSelection } from './targets/index.js'
+import { captureFeedbackScreenshot } from './targets/captureFeedbackScreenshot.js'
+
+type FeedbackSelection = TargetSelection & { screenshot?: Promise<Blob | undefined> }
 
 export function keepEventInsideWidget(event: SyntheticEvent) {
   event.stopPropagation()
 }
 
-export function useFeedbackSession() {
+export function useFeedbackSession(captureScreenshot = false) {
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const launcher = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const [selection, setSelection] = useState<TargetSelection | null>(null)
+  const [selection, setSelection] = useState<FeedbackSelection | null>(null)
   const [focusPicker, setFocusPicker] = useState(true)
 
   function closeComposer() {
@@ -52,14 +55,19 @@ export function useFeedbackSession() {
     else setOpen(true)
   }
 
+  function selectTarget(target: TargetSelection) {
+    const screenshot = captureScreenshot ? captureFeedbackScreenshot(target.element) : undefined
+    setSelection({ ...target, screenshot })
+  }
+
   function commentOnTarget(element: Element) {
     if (!root) return
     const next = captureSelection(element, root)
-    if (next) setSelection(next)
+    if (next) selectTarget(next)
   }
 
   return {
-    root, setRoot, launcher, open, selection, setSelection, focusPicker,
+    root, setRoot, launcher, open, selection, selectTarget, focusPicker,
     toggle, closeComposer, exit, handleKeyDown, commentOnTarget,
   }
 }

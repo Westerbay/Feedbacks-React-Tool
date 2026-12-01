@@ -13,11 +13,11 @@ import type { CommentMutations } from './useFeedbackWidget.js'
 type PortalProps = Omit<FeedbackWidgetProps, 'enabled'> & { commentMutations: CommentMutations }
 type SessionProps = PortalProps & { pageKey: string }
 
-function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, ...actions }: SessionProps) {
+function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, captureScreenshot, ...actions }: SessionProps) {
   const {
-    root, setRoot, launcher, open, selection, setSelection, focusPicker,
+    root, setRoot, launcher, open, selection, selectTarget, focusPicker,
     toggle, closeComposer, exit, handleKeyDown, commentOnTarget,
-  } = useFeedbackSession()
+  } = useFeedbackSession(captureScreenshot)
 
   return (
     <div
@@ -47,6 +47,7 @@ function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, ...ac
           <FeedbackComposer
             widgetRoot={root}
             selection={{ pageKey, target: selection.target, bounds: selection.bounds }}
+            screenshot={selection.screenshot}
             onSubmit={onSubmit}
             onCancel={closeComposer}
             onSuccess={closeComposer}
@@ -57,7 +58,7 @@ function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, ...ac
           <FeedbackInspector
             widgetRoot={root}
             focusOnMount={focusPicker}
-            onSelect={setSelection}
+            onSelect={selectTarget}
             onExit={exit}
           />
           <FeedbackMarkers

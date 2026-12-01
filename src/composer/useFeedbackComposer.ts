@@ -6,6 +6,7 @@ import { submitCommentOnEnter } from './commentKeyboard.js'
 export interface FeedbackComposerProps {
   widgetRoot?: HTMLElement
   selection: Omit<FeedbackDraft, 'message'>
+  screenshot?: Promise<Blob | undefined>
   onSubmit: FeedbackWidgetProps['onSubmit']
   onCancel: () => void
   onSuccess: () => void
@@ -14,6 +15,7 @@ export interface FeedbackComposerProps {
 export function useFeedbackComposer({
   widgetRoot,
   selection,
+  screenshot,
   onSubmit,
   onCancel,
   onSuccess,
@@ -54,7 +56,11 @@ export function useFeedbackComposer({
     submittingRef.current = true
     setStatus('sending')
     try {
-      await onSubmit({ ...selection, message: cleanedMessage })
+      const attachment = screenshot ? await screenshot : undefined
+      if (!inputRef.current) return
+      const draft = { ...selection, message: cleanedMessage }
+      if (attachment) await onSubmit(draft, attachment)
+      else await onSubmit(draft)
     } catch {
       if (inputRef.current) {
         submittingRef.current = false
