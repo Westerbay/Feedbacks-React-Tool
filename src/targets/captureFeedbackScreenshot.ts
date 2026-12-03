@@ -1,15 +1,11 @@
 import { matchFixedBackgrounds, rebaseFixedBackgrounds } from './fixedBackgrounds.js'
 import { createCaptureBackdrop } from './captureBackdrop.js'
-import { captureBounds } from './index.js'
+import type { FeedbackWidgetProps } from '../contracts.js'
+import { captureBounds, privateContent } from './index.js'
 
 const maxScopeSide = 1600
 const maxImageSide = 960
 const captureDeadline = 2500
-const privateContent = [
-  '[data-feedback-redact]',
-  'input:not([type="button"], [type="submit"], [type="reset"])',
-  'textarea', 'select', '[contenteditable]:not([contenteditable="false"])',
-].join(', ')
 
 const replacedMedia = 'canvas, iframe, video'
 
@@ -41,11 +37,17 @@ function redactScreenshot(clone: Node) {
   }
 }
 
-async function renderScreenshot(target: Element): Promise<Blob | undefined> {
+function captureContext(target: Element, markedOnly: boolean) {
+  const marked = target.closest('[data-feedback-capture]')
+  return marked ?? (markedOnly ? null : target.parentElement)
+}
+
+async function renderScreenshot(target: Element, markedOnly: boolean): Promise<Blob | undefined> {
+  const context = captureContext(target, markedOnly)
+  if (!context || target.closest(privateContent)) return
   const { renderCaptureCanvas } = await import('./renderCaptureCanvas.js')
   if (!target.isConnected) return
 
-  const context = target.closest('[data-feedback-capture]') ?? target.parentElement
   const scope = measureCaptureScope(context) ?? measureCaptureScope(target)
   if (!scope) return
 
@@ -57,7 +59,7 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
   const bottom = Math.min(area.height, bounds.y + bounds.height - area.y)
   if (right <= left || bottom <= top) return
 
-  const { backdrop, fixedBoxes } = createCaptureBackdrop(scope.element, area)
+  const { backdrop, fixedBoxes } = createCaptureBackdrop(scope.element, area, markedOnly)
   const doc = scope.element.ownerDocument
   const sources: Element[] = [scope.element]
   let privateMediaFound = false
@@ -69,6 +71,7 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
     timeout: 1500,
     features: { restoreScrollPosition: true },
     filter: (node) => {
+      if (node instanceof Element && node.closest('.rfw-root')) return false
       if (!isPrivateMedia(node)) {
         if (node instanceof Element) sources.push(node)
         return true
@@ -100,7 +103,8 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
       scene.append(backdrop, content)
     },
   })
-  if (privateMediaFound || scope.element.closest(privateContent)) return
+  if (privateMediaFound || !target.isConnected || target.closest(privateContent)
+    || captureContext(target, markedOnly) !== context) return
   const paint = canvas.getContext('2d')
   if (!paint || !canvas.width || !canvas.height) return
 
@@ -116,11 +120,11 @@ async function renderScreenshot(target: Element): Promise<Blob | undefined> {
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? undefined), 'image/png'))
 }
 
-export async function captureFeedbackScreenshot(target: Element): Promise<Blob | undefined> {
+export async function captureFeedbackScreenshot(target: Element, scope: FeedbackWidgetProps['screenshotScope'] = 'parent'): Promise<Blob | undefined> {
   let deadline: number | undefined
   try {
     return await Promise.race([
-      renderScreenshot(target),
+      renderScreenshot(target, scope === 'marked'),
       new Promise<undefined>((resolve) => { deadline = window.setTimeout(resolve, captureDeadline) }),
     ])
   } catch {

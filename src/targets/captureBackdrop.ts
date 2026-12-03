@@ -7,7 +7,7 @@ const backgroundProperties = [
   'background-attachment', 'border-radius', 'border-width', 'padding',
 ]
 
-export function createCaptureBackdrop(scope: HTMLElement, area: ReturnType<typeof captureBounds>) {
+export function createCaptureBackdrop(scope: HTMLElement, area: ReturnType<typeof captureBounds>, markedOnly: boolean) {
   const doc = scope.ownerDocument
   const backdrop = doc.createElement('div')
   backdrop.style.cssText = 'position:absolute;inset:0;overflow:hidden;z-index:-1'
@@ -24,9 +24,11 @@ export function createCaptureBackdrop(scope: HTMLElement, area: ReturnType<typeo
       left: `${x - area.x}px`, top: `${y - area.y}px`, width: `${width}px`, height: `${height}px`,
     })
     for (const property of backgroundProperties) {
+      // In marked-only mode the surrounding page may use private background images.
+      if (markedOnly && property === 'background-image') continue
       layer.style.setProperty(property, css.getPropertyValue(property))
     }
-    if (css.backgroundAttachment.includes('fixed')) recordFixedBackground(fixedBoxes, layer, parent)
+    if (!markedOnly && css.backgroundAttachment.includes('fixed')) recordFixedBackground(fixedBoxes, layer, parent)
     backdrop.prepend(layer)
   }
   return { backdrop, fixedBoxes }

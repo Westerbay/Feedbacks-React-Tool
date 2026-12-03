@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, SyntheticEvent } from 'react'
+import type { FeedbackWidgetProps } from './contracts.js'
 import { isComposingKey } from './keyboard.js'
 import { captureSelection, type TargetSelection } from './targets/index.js'
 import { captureFeedbackScreenshot } from './targets/captureFeedbackScreenshot.js'
@@ -10,7 +11,7 @@ export function keepEventInsideWidget(event: SyntheticEvent) {
   event.stopPropagation()
 }
 
-export function useFeedbackSession(captureScreenshot = false) {
+export function useFeedbackSession(captureScreenshot = false, screenshotScope?: FeedbackWidgetProps['screenshotScope']) {
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const launcher = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -59,7 +60,7 @@ export function useFeedbackSession(captureScreenshot = false) {
   }
 
   function selectTarget(target: TargetSelection) {
-    const screenshot = captureScreenshot ? captureFeedbackScreenshot(target.element) : undefined
+    const screenshot = captureScreenshot ? captureFeedbackScreenshot(target.element, screenshotScope) : undefined
     setSelection({ ...target, screenshot })
   }
 

@@ -64,6 +64,10 @@ Passez `captureScreenshot` au widget pour capturer la zone dès la sélection. L
 
 La capture prend le parent de l’élément par défaut. Les parties transparentes du PNG laissent apparaître le fond CSS des conteneurs qui entourent la zone, y compris les dégradés et les images de fond. Sur une même section, une couche `fixed` suit la fenêtre et une couche `scroll` suit la section. Les images hébergées sur un autre domaine doivent autoriser leur lecture via CORS. Placez `data-feedback-capture` sur un conteneur pour choisir la zone de contexte. Pour un conteneur aussi grand que la page, le widget essaie de capturer l’élément seul. Les champs de formulaire et les zones marquées `data-feedback-redact` sont masqués dans l’image. Pour un contexte qui contient un média privé (canvas, vidéo ou iframe), le widget essaie de capturer uniquement la cible. Une zone de capture située dans un champ ou une zone éditable est écartée. Si la capture échoue ou dépasse son délai, le widget soumet le commentaire seul.
 
+Pour limiter les captures aux zones choisies par votre application, passez `captureScreenshot screenshotScope="marked"` et marquez ces zones avec `data-feedback-capture`. Par exemple, marquez le `<thead>` pour joindre une image des en-têtes et permettre les commentaires texte sur les cellules du corps. Ce mode ignore les images de fond des ancêtres extérieurs à la zone. Une cible située dans un champ privé ou dans une zone `data-feedback-redact` reste annotable avec un commentaire seul.
+
+![Capture des trois en-têtes du tableau, avec Quantité encadré en bleu](docs/images/capture-entetes.png)
+
 ## Cibler une zone durable
 
 ```tsx
@@ -73,6 +77,8 @@ La capture prend le parent de l’élément par défaut. Les parties transparent
 ```
 
 En mode feedback, le clic sur une icône à l’intérieur de ce bouton sélectionne le bouton sans lancer `pay`. Utilisez une clé unique sur la page, stable entre deux rendus. Pour une ligne de liste, composez-la avec l’identifiant métier de la ligne. Le widget peut aussi retrouver une cible par son `id` HTML unique ou, en dernier recours, par sa position dans le DOM. Réordonner des éléments frères identiques peut rendre ce dernier repère imprécis.
+
+Dans un tableau placé dans un conteneur défilant et focusable, la sélection distingue les en-têtes, les cellules et leurs contrôles. Un clic sur le texte d’une cellule cible cette cellule. Un clic sur l’icône d’un bouton dans la cellule cible le bouton. Pour suivre une cellule après un tri, placez sa propre clé stable sur le `<td>` ou le contrôle visé.
 
 Ouvrez la bulle pour choisir une zone à la souris ou au toucher. Au clavier, utilisez ↑ et ↓ dans la surface de sélection, Entrée pour choisir, Tab pour rejoindre les repères et Échap pour fermer. Dans le champ de commentaire, Entrée envoie et Maj+Entrée insère un retour à la ligne. Pour afficher une confirmation, ajoutez-la dans votre callback `onSubmit`.
 

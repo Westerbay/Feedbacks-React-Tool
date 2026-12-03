@@ -95,6 +95,55 @@ test('automatically attaches a framed PNG with parent context and redacted field
   })
 })
 
+test('selects separate table cells and only attaches PNGs inside marked regions when requested', async ({ page }) => {
+  await page.getByLabel('Capturer uniquement les zones marquées').check()
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('afterbegin', `
+      <div tabindex="0" style="position:fixed;top:8px;left:8px;z-index:5;overflow:auto;background-image:linear-gradient(magenta,magenta)">
+        <table style="border-spacing:0">
+          <thead data-feedback-capture><tr><th style="padding:12px">Produit</th><th style="padding:12px">Quantité</th></tr></thead>
+          <tbody><tr><td>Article</td><td>Deux</td></tr></tbody>
+        </table>
+      </div>
+    `)
+  })
+  const image = page.getByRole('region', { name: 'Captures reçues' }).getByRole('img')
+  const lastDraft = page.getByTestId('last-draft')
+  await launcher(page).click()
+  await pickByMouse(page, page.getByRole('columnheader', { name: 'Quantité' }))
+  await draft(page).fill('Commentaire sur la colonne')
+  await draft(page).press('Enter')
+  await expect(image).toHaveCount(1)
+  expect(JSON.parse((await lastDraft.textContent())!).target.steps.at(-1)).toEqual({ tag: 'th', index: 2 })
+  const hasOutsideImage = await image.evaluate(async (img: HTMLImageElement) => {
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    return data.some((value, i) => i % 4 === 0 && value === 255 && data[i + 1] === 0 && data[i + 2] === 255)
+  })
+  expect(hasOutsideImage).toBe(false)
+
+  await picker(page).focus()
+  const status = page.locator('.rfw-root [role="status"]')
+  for (let i = 0; i < 20; i++) {
+    const previous = await status.innerText()
+    await picker(page).press('ArrowDown')
+    await expect(status).not.toHaveText(previous)
+    if ((await status.innerText()).endsWith(', Deux')) break
+  }
+  await expect(status).toHaveText(/, Deux$/)
+  await picker(page).press('Enter')
+  await draft(page).fill('Commentaire sur la cellule')
+  await draft(page).press('Enter')
+  await expect(page.getByTestId('submit-count')).toHaveText('2')
+  expect(JSON.parse((await lastDraft.textContent())!).target.steps.at(-1)).toEqual({ tag: 'td', index: 2 })
+  await expect(image).toHaveCount(1)
+})
+
 test('frames only the target when the surrounding layout contains private media', async ({ page }) => {
   const size = await pay(page).evaluate((target) => {
     const canvas = document.createElement('canvas')

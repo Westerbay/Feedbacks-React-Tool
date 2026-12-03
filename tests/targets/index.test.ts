@@ -20,6 +20,29 @@ describe('DOM selection', () => {
     expect(normalizeTarget(document.querySelector('em')!)).toBe(document.querySelector('div'))
   })
 
+  it('selects each cell and its controls inside a focusable scrolling region', () => {
+    document.body.innerHTML = `
+      <div tabindex="0"><table><thead><tr><th><span>Project</span></th></tr></thead>
+      <tbody><tr><td><span>Example</span></td><td><a href="/detail"><b>Open</b></a></td></tr></tbody></table></div>
+    `
+    expect(normalizeTarget(document.querySelector('th span')!)).toBe(document.querySelector('th'))
+    expect(normalizeTarget(document.querySelector('td span')!)).toBe(document.querySelector('td'))
+    expect(normalizeTarget(document.querySelector('a b')!)).toBe(document.querySelector('a'))
+  })
+
+  it('keeps selection inside explicitly marked capture and redaction boundaries', () => {
+    document.body.innerHTML = `
+      <main data-feedback-id="preview">
+        <section data-feedback-capture><button><b>Details</b></button></section>
+        <div data-feedback-redact><span>Private note</span></div>
+        <input value="Private input">
+      </main>
+    `
+    expect(normalizeTarget(document.querySelector('b')!)).toBe(document.querySelector('button'))
+    expect(normalizeTarget(document.querySelector('span')!)).toBe(document.querySelector('span'))
+    expect(normalizeTarget(document.querySelector('input')!)).toBe(document.querySelector('input'))
+  })
+
   it('uses the surrounding button for an SVG icon and captures its viewport rectangle', () => {
     document.body.innerHTML = '<button id="pay"><svg><path /></svg></button>'
     const button = document.querySelector('button')!

@@ -23,6 +23,7 @@ export interface FeedbackActions {
 export interface FeedbackWidgetProps extends FeedbackActions {
   enabled: boolean
   captureScreenshot?: boolean
+  screenshotScope?: 'parent' | 'marked'
   feedbacks: readonly Feedback[]
   onSubmit: (draft: FeedbackDraft, screenshot?: Blob) => void | Promise<void>
   pageKey?: string

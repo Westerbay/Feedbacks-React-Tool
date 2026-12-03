@@ -22,6 +22,7 @@ const shippingComment: Feedback = {
 
 export function App() {
   const [enabled, setEnabled] = useState(true)
+  const [markedOnly, setMarkedOnly] = useState(false)
   const [pageKey, setPageKey] = useState(checkout)
   const [feedbacks, setFeedbacks] = useState<DemoFeedback[]>([])
   const [payPosition, setPayPosition] = useState<PayPosition>('original')
@@ -120,6 +121,7 @@ export function App() {
         <section className="qa" aria-labelledby="qa-title">
           <h2 id="qa-title">Commandes de recette</h2>
           <label><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.currentTarget.checked)} /> Widget actif</label>
+          <label><input type="checkbox" checked={markedOnly} onChange={(event) => setMarkedOnly(event.currentTarget.checked)} /> Capturer uniquement les zones marquées</label>
           <div className="qa-controls">
             <label>Prochain envoi
               <select value={submitMode} onChange={(event) => setSubmitMode(event.currentTarget.value as SubmitMode)}>
@@ -168,7 +170,7 @@ export function App() {
           )}
         </section>
       </main>
-      <FeedbackWidget enabled={enabled} captureScreenshot pageKey={pageKey} feedbacks={feedbacks} onSubmit={submit}
+      <FeedbackWidget enabled={enabled} captureScreenshot screenshotScope={markedOnly ? 'marked' : 'parent'} pageKey={pageKey} feedbacks={feedbacks} onSubmit={submit}
         onEdit={editFeedback} onDelete={deleteFeedback} />
     </>
   )

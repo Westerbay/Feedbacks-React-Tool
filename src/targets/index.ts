@@ -7,6 +7,12 @@ export interface TargetSelection {
 }
 
 const feedbackAttribute = 'data-feedback-id'
+export const privateContent = [
+  '[data-feedback-redact]',
+  'input:not([type="button"], [type="submit"], [type="reset"])',
+  'textarea', 'select', '[contenteditable]:not([contenteditable="false"])',
+].join(', ')
+
 const interactiveSelector = [
   'a[href]', 'area[href]', 'button', 'input:not([type="hidden"])', 'select',
   'textarea', 'summary', 'audio[controls]', 'video[controls]',
@@ -40,6 +46,7 @@ export function normalizeTarget(element: Element, widgetRoot?: Element | null): 
   const body = document.body
   if (!body?.contains(element) || widgetRoot?.contains(element)) return null
 
+  const boundary = element.closest(`[data-feedback-capture], ${privateContent}`)
   let control: Element | null = null
   for (let current: Element | null = element; current; current = current.parentElement) {
     const key = current.getAttribute(feedbackAttribute)
@@ -47,7 +54,9 @@ export function normalizeTarget(element: Element, widgetRoot?: Element | null): 
     // Sections targeted by skip links often use tabindex="-1" for programmatic focus.
     const tabIndex = Number.parseInt(current.getAttribute('tabindex') ?? '', 10)
     if (!control && (tabIndex >= 0 || current.matches(interactiveSelector))) control = current
-    if (current === body) break
+    // A scrollable table wrapper can be focusable. The cell and its nested controls are separate targets.
+    if (current.matches('th, td')) return control ?? current
+    if (current === boundary || current === body) break
   }
   return control ?? element
 }
