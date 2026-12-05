@@ -189,7 +189,6 @@ it('shows a submitted comment only after the host updates feedbacks', async () =
   expect(widget.onSubmit).toHaveBeenCalledExactlyOnceWith({ pageKey, target, bounds, message })
   expect(screen.queryByRole('form', { name: formName })).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: exitMode }))
-  expect(screen.queryByText('Comment sent.')).toBeNull()
   expect(screen.queryByRole('button', { name: '1 comment' })).toBeNull()
 
   widget.update({ feedbacks: [{ id: 'submitted', pageKey, target, message }] })

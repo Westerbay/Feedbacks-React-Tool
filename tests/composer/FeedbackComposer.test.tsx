@@ -6,7 +6,7 @@ import type { FeedbackDraft } from '../../src/contracts.js'
 
 const selection = {
   pageKey: '/checkout',
-  target: { kind: 'feedback-id', value: 'payer' },
+  target: { kind: 'feedback-id', value: 'checkout.pay' },
   bounds: { x: 24, y: 47, width: 100, height: 33 },
 } satisfies Omit<FeedbackDraft, 'message'>
 
@@ -122,12 +122,12 @@ describe('FeedbackComposer', () => {
     const onSubmit = vi.fn()
     const form = render(<FeedbackComposer selection={selection} widgetRoot={session.container}
       screenshot={capture.promise.then(() => png)} onSubmit={onSubmit} onCancel={vi.fn()} onSuccess={vi.fn()} />)
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Le fond du bandeau' } })
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Banner background' } })
     fireEvent.submit(screen.getByRole('form'))
     form.unmount()
     if (!samePage) session.container.remove()
     await act(async () => capture.resolve())
-    if (samePage) expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...selection, message: 'Le fond du bandeau' }, png)
+    if (samePage) expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...selection, message: 'Banner background' }, png)
     else expect(onSubmit).not.toHaveBeenCalled()
   })
 

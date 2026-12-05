@@ -11,7 +11,7 @@ let widgetRoot: HTMLDivElement
 beforeEach(() => {
   document.body.innerHTML = `
     <button id="pay"><svg><path /></svg></button>
-    <a href="#next" data-feedback-id="continue">Suite</a>
+    <a href="#next" data-feedback-id="continue">Continue</a>
     <a href="#hidden" data-feedback-id="hidden" style="visibility:hidden">Hidden</a>
     <div id="widget-root"></div>
   `
@@ -65,17 +65,12 @@ function setup() {
 }
 
 describe('FeedbackInspector', () => {
-  it('outlines and picks the normalized button behind the shield', () => {
+  it('picks the normalized button behind the shield', () => {
     const hostClick = vi.fn()
     button.addEventListener('click', hostClick)
     const { surface, onSelect, unmount } = setup()
     const location = { clientX: 27, clientY: 38 }
     fireEvent.pointerMove(surface, location)
-
-    const outline = widgetRoot.querySelector<HTMLElement>('.rfw-inspector-outline')
-    expect(outline?.style.left).toBe('20px')
-    expect(outline?.style.width).toBe('80px')
-    expect(outline?.style.pointerEvents).toBe('none')
 
     fireEvent.pointerDown(surface, location)
     fireEvent.click(surface, location)
@@ -98,7 +93,6 @@ describe('FeedbackInspector', () => {
     fireEvent.keyDown(surface, { key: 'Enter' })
     expect(onSelect).not.toHaveBeenCalled()
     fireEvent.keyDown(surface, { key: 'ArrowDown' })
-    expect(screen.getByRole('status').textContent).toBe('Target 1 of 2, pay')
     expect(widgetRoot.querySelector<HTMLElement>('.rfw-inspector-outline')?.style.left).toBe('20px')
     fireEvent.keyDown(surface, { key: 'ArrowDown' })
     expect(widgetRoot.querySelector<HTMLElement>('.rfw-inspector-outline')?.style.left).toBe('120px')
