@@ -76,7 +76,7 @@ export function App() {
   return (
     <>
       <header className="site-header">
-        <span className="brand">Atelier<span aria-hidden="true">.</span></span>
+        <span className="brand">Studio<span aria-hidden="true">.</span></span>
         <span className="preview-label">Demo checkout</span>
       </header>
       <main>
@@ -103,7 +103,7 @@ export function App() {
             <h2 id="delivery-title">Delivery</h2>
             <div className="delivery-options" aria-label="Delivery options" tabIndex={0}>
               <article data-feedback-id={shippingId}>
-                <h3>Colissimo</h3>
+                <h3>Standard delivery</h3>
                 <p>Home delivery within 3 to 5 business days.</p>
               </article>
               <article>
@@ -145,7 +145,7 @@ export function App() {
           </div>
           <div className="qa-actions">
             <button type="button" onClick={() => setFeedbacks([...payComments])}>Load two comments on Pay</button>
-            <button type="button" onClick={() => setFeedbacks([shippingComment])}>Load one comment on Colissimo</button>
+            <button type="button" onClick={() => setFeedbacks([shippingComment])}>Load one comment on standard delivery</button>
             <button type="button" onClick={() => setFeedbacks((current) => current.slice(1))}>Remove the first comment</button>
             <button type="button" onClick={releasePending} disabled={pendingCount === 0}>Resolve pending submission</button>
           </div>

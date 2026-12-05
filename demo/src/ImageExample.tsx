@@ -13,7 +13,7 @@ export function ImageExample() {
   }
 
   return (
-    <section className="image-example" id="exemples" aria-labelledby="viewer-title" tabIndex={-1}>
+    <section className="image-example" id="examples" aria-labelledby="viewer-title" tabIndex={-1}>
       <div className="image-stage" data-feedback-capture>
         <img className={detail ? 'stage-image close-up' : 'stage-image'} src={detail ? image.detail : image.image}
           width="1536" height="1024" alt={detail ? image.detailAlt : image.alt} data-feedback-id="viewer.image" />
@@ -33,7 +33,7 @@ export function ImageExample() {
             </label>
           ))}
         </fieldset>
-        <a className="example-link" data-feedback-id="viewer.form" href="#formulaire">Try the form <ArrowDown size={16} /></a>
+        <a className="example-link" data-feedback-id="viewer.form" href="#form">Try the form <ArrowDown size={16} /></a>
       </div>
     </section>
   )

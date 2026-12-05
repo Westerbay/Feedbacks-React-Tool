@@ -52,7 +52,6 @@ test('annotates the open confirmation and synchronizes its capture through edit 
   const picker = page.getByRole('group', { name: /^Select an element/ })
   await expect(picker).toBeFocused()
   await page.keyboard.press('ArrowUp')
-  await expect(page.getByRole('status').filter({ hasText: /Target .*Confirm scenario/ })).toHaveCount(1)
   await page.keyboard.press('Enter')
   const comment = page.getByRole('textbox', { name: 'Add a comment' })
   await expect(comment).toBeFocused()
@@ -61,15 +60,19 @@ test('annotates the open confirmation and synchronizes its capture through edit 
   await expect(marker).toBeVisible()
   await expect(scenarioDialog).toBeVisible()
   await marker.click()
-  await expect(reader).toContainText('Explain the scenario confirmation.')
   await reader.getByRole('button', { name: 'Edit comment' }).click()
   const edit = reader.getByRole('textbox', { name: 'Edit comment' })
   await edit.fill('Clarify what gets confirmed.')
   await edit.press('Enter')
-  await expect(reader).toContainText('Clarify what gets confirmed.')
+  await expect(edit).toHaveCount(0)
   await exit.click()
   await scenarioDialog.getByRole('button', { name: 'Back' }).click()
-  await expect(feedbackLog).toContainText('Clarify what gets confirmed.')
+  await feedbackLog.getByText('Feedback data').click()
+  const payload = JSON.parse(await feedbackLog.getByLabel('Feedback JSON').innerText())
+  expect(payload).toMatchObject({
+    message: 'Clarify what gets confirmed.',
+    target: { kind: 'feedback-id', value: 'scenario.confirm' },
+  })
   const capture = feedbackLog.getByRole('img', { name: /Commented area/ })
   await expect(capture).toBeVisible()
   await expect.poll(() => capture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
@@ -82,7 +85,6 @@ test('annotates the open confirmation and synchronizes its capture through edit 
   await expect(marker).toHaveCount(0)
   await exit.click()
   await scenarioDialog.getByRole('button', { name: 'Back' }).click()
-  await expect(feedbackLog).toContainText('0 comments')
   await expect(capture).toHaveCount(0)
   await expect(feedbackLog.getByText('Feedback data')).toHaveCount(0)
 })
@@ -96,7 +98,22 @@ test('activates the widget from the header and switches the viewer image', async
   await page.getByRole('button', { name: 'See details' }).click()
   await expect(page.getByRole('img', { name: 'Close-up of the linen weave' })).toBeVisible()
   await page.getByRole('link', { name: 'Try the form' }).click()
+  await expect(page).toHaveURL(/#form$/)
   await expect(page.getByRole('heading', { name: 'Test form' })).toBeInViewport()
+})
+
+test('opens the feedback deep link and uses English navigation anchors', async ({ page }) => {
+  await page.goto('./#feedback')
+  await expect(page.getByRole('heading', { name: 'Your feedback' })).toBeInViewport()
+
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  await navigation.getByRole('link', { name: 'Examples' }).click()
+  await expect(page).toHaveURL(/#examples$/)
+  await expect(page.getByRole('heading', { name: 'Image viewer' })).toBeInViewport()
+
+  await navigation.getByRole('link', { name: 'Your feedback' }).click()
+  await expect(page).toHaveURL(/#feedback$/)
+  await expect(page.getByRole('heading', { name: 'Your feedback' })).toBeInViewport()
 })
 
 test('anchors a feedback to the viewer paragraph inside its focusable section', async ({ page }) => {

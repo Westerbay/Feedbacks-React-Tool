@@ -32,7 +32,7 @@ export function ScenarioForm({ onReview, onRestart, confirmed, reviewTrigger, co
   }
 
   return (
-    <section className="form-example" id="formulaire" aria-labelledby="form-title" tabIndex={-1}>
+    <section className="form-example" id="form" aria-labelledby="form-title" tabIndex={-1}>
       <header className="form-intro">
         <h2 id="form-title">Test form</h2>
         <p>Edit the fields or open the summary to try the widget inside a dialog.</p>
