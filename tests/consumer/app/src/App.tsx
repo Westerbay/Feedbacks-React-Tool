@@ -6,18 +6,18 @@ type SubmitMode = 'accept' | 'fail' | 'hold'
 type PayPosition = 'original' | 'moved' | 'absent' | 'duplicate'
 type DemoFeedback = Feedback & { screenshot?: Blob }
 
-const checkout = '/commande'
+const checkout = '/checkout'
 const payId = 'checkout.pay'
 const shippingId = 'checkout.shipping'
 const payComments: Feedback[] = [
-  { id: 'pay-1', pageKey: checkout, target: { kind: 'feedback-id', value: payId }, message: 'Le total est bien visible.' },
-  { id: 'pay-2', pageKey: checkout, target: { kind: 'feedback-id', value: payId }, message: 'Préciser les moyens de paiement acceptés.' },
+  { id: 'pay-1', pageKey: checkout, target: { kind: 'feedback-id', value: payId }, message: 'The total is clearly visible.' },
+  { id: 'pay-2', pageKey: checkout, target: { kind: 'feedback-id', value: payId }, message: 'Clarify the accepted payment methods.' },
 ]
 const shippingComment: Feedback = {
   id: 'shipping-1',
   pageKey: checkout,
   target: { kind: 'feedback-id', value: shippingId },
-  message: 'Ajouter une estimation de livraison pour les zones rurales.',
+  message: 'Add a delivery estimate for rural areas.',
 }
 
 export function App() {
@@ -36,7 +36,7 @@ export function App() {
     setDrafts((current) => [...current, draft])
     if (submitMode === 'fail') {
       setSubmitMode('accept')
-      throw new Error('Échec simulé')
+      throw new Error('Simulated failure')
     }
     if (submitMode === 'hold') {
       await new Promise<void>((resolve) => {
@@ -68,7 +68,7 @@ export function App() {
           <rect x="3" y="5" width="18" height="14" rx="3" />
           <path d="M3 10h18m-14 5h3" />
         </svg>
-        Payer
+        Pay
       </button>
     )
   }
@@ -77,88 +77,88 @@ export function App() {
     <>
       <header className="site-header">
         <span className="brand">Atelier<span aria-hidden="true">.</span></span>
-        <span className="preview-label">Commande de démonstration</span>
+        <span className="preview-label">Demo checkout</span>
       </header>
       <main>
-        <h1>Finaliser la commande</h1>
+        <h1>Complete your order</h1>
         <div className="checkout">
           <section className="summary" aria-labelledby="summary-title" data-feedback-capture>
-            <h2 id="summary-title">Récapitulatif</h2>
+            <h2 id="summary-title">Order summary</h2>
             <div className="product">
               <div className="swatch" aria-hidden="true" />
-              <div><strong>Set de table en lin</strong><small>Lot de deux · Terracotta</small></div>
+              <div><strong>Linen placemat</strong><small>Set of two · Terracotta</small></div>
               <span>36,00 €</span>
             </div>
             <dl>
-              <div><dt>Livraison</dt><dd>4,90 €</dd></div>
-              <div className="total"><dt>Total TTC</dt><dd>40,90 €</dd></div>
+              <div><dt>Delivery</dt><dd>4,90 €</dd></div>
+              <div className="total"><dt>Total including tax</dt><dd>40,90 €</dd></div>
             </dl>
             {payPosition === 'moved' && payButton()}
-            <a href="#livraison" data-feedback-id="checkout.help">Consulter les modalités de livraison</a>
+            <a href="#delivery" data-feedback-id="checkout.help">View delivery details</a>
             {(payPosition === 'original' || payPosition === 'duplicate') && payButton()}
             {payPosition === 'duplicate' && payButton()}
-            <p className="payment-count">Paiements simulés <output data-testid="payment-count">{payments}</output></p>
+            <p className="payment-count">Simulated payments <output data-testid="payment-count">{payments}</output></p>
           </section>
-          <section className="delivery" id="livraison" aria-labelledby="delivery-title">
-            <h2 id="delivery-title">Livraison</h2>
-            <div className="delivery-options" aria-label="Options de livraison" tabIndex={0}>
+          <section className="delivery" id="delivery" aria-labelledby="delivery-title">
+            <h2 id="delivery-title">Delivery</h2>
+            <div className="delivery-options" aria-label="Delivery options" tabIndex={0}>
               <article data-feedback-id={shippingId}>
                 <h3>Colissimo</h3>
-                <p>À domicile sous 3 à 5 jours ouvrés.</p>
+                <p>Home delivery within 3 to 5 business days.</p>
               </article>
               <article>
-                <h3>Point relais</h3>
-                <p>Retrait en boutique partenaire.</p>
+                <h3>Pickup point</h3>
+                <p>Pick up at a partner store.</p>
               </article>
               <article>
-                <h3>Retrait à l’atelier</h3>
-                <p>Disponible du mardi au samedi.</p>
+                <h3>Studio pickup</h3>
+                <p>Available Tuesday through Saturday.</p>
               </article>
             </div>
           </section>
         </div>
         <section className="qa" aria-labelledby="qa-title">
-          <h2 id="qa-title">Commandes de recette</h2>
-          <label><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.currentTarget.checked)} /> Widget actif</label>
+          <h2 id="qa-title">QA controls</h2>
+          <label><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.currentTarget.checked)} /> Widget enabled</label>
           <div className="qa-controls">
-            <label>Prochain envoi
+            <label>Next submission
               <select value={submitMode} onChange={(event) => setSubmitMode(event.currentTarget.value as SubmitMode)}>
-                <option value="accept">Réussir</option>
-                <option value="fail">Échouer une fois</option>
-                <option value="hold">Attendre une réponse</option>
+                <option value="accept">Succeed</option>
+                <option value="fail">Fail once</option>
+                <option value="hold">Wait for a response</option>
               </select>
             </label>
-            <label>Page du widget
+            <label>Widget page
               <select value={pageKey} onChange={(event) => setPageKey(event.currentTarget.value)}>
-                <option value={checkout}>Commande</option>
+                <option value={checkout}>Checkout</option>
                 <option value="/confirmation">Confirmation</option>
               </select>
             </label>
-            <label>Position de Payer
+            <label>Pay button position
               <select value={payPosition} onChange={(event) => setPayPosition(event.currentTarget.value as PayPosition)}>
-                <option value="original">Après le lien</option>
-                <option value="moved">Avant le lien</option>
-                <option value="absent">Retiré</option>
-                <option value="duplicate">Dupliqué</option>
+                <option value="original">After the link</option>
+                <option value="moved">Before the link</option>
+                <option value="absent">Removed</option>
+                <option value="duplicate">Duplicated</option>
               </select>
             </label>
           </div>
           <div className="qa-actions">
-            <button type="button" onClick={() => setFeedbacks([...payComments])}>Charger deux retours sur Payer</button>
-            <button type="button" onClick={() => setFeedbacks([shippingComment])}>Charger un retour sur Colissimo</button>
-            <button type="button" onClick={() => setFeedbacks((current) => current.slice(1))}>Retirer le premier retour</button>
-            <button type="button" onClick={releasePending} disabled={pendingCount === 0}>Résoudre l’envoi en attente</button>
+            <button type="button" onClick={() => setFeedbacks([...payComments])}>Load two comments on Pay</button>
+            <button type="button" onClick={() => setFeedbacks([shippingComment])}>Load one comment on Colissimo</button>
+            <button type="button" onClick={() => setFeedbacks((current) => current.slice(1))}>Remove the first comment</button>
+            <button type="button" onClick={releasePending} disabled={pendingCount === 0}>Resolve pending submission</button>
           </div>
-          <p>Tentatives d’envoi <output data-testid="submit-count">{drafts.length}</output></p>
+          <p>Submission attempts <output data-testid="submit-count">{drafts.length}</output></p>
           {drafts.length > 0 && (
             <details>
-              <summary>Dernières données reçues</summary>
+              <summary>Last received data</summary>
               <pre data-testid="last-draft">{JSON.stringify(drafts.at(-1), null, 2)}</pre>
             </details>
           )}
           {captures.length > 0 && (
             <section className="qa-captures" aria-labelledby="captures-title" data-feedback-redact>
-              <h3 id="captures-title">Captures reçues</h3>
+              <h3 id="captures-title">Received screenshots</h3>
               <div className="qa-capture-grid">
                 {captures.map(({ id, message, screenshot }) => (
                   <FeedbackCapture key={id} message={message} screenshot={screenshot} />

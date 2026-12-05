@@ -14,7 +14,7 @@ export function FeedbackInspector(props: FeedbackInspectorProps) {
       ref={surface}
       className="rfw-inspector"
       role="group"
-      aria-label="Sélectionner un élément. Flèches pour parcourir, Entrée pour choisir, Échap pour quitter."
+      aria-label="Select an element. Use the arrow keys to browse, Enter to select, and Escape to exit."
       tabIndex={0}
       style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'auto', touchAction: 'pinch-zoom' }}
       onPointerDown={handlePointerDown}

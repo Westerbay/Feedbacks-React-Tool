@@ -5,7 +5,7 @@ export function FeedbackCapture({ message, screenshot }: { message: string; scre
 
   return (
     <figure className="qa-capture">
-      {url && <img src={url} alt="Zone commentée, cible encadrée en bleu" />}
+      {url && <img src={url} alt="Commented area with the target outlined in blue" />}
       <figcaption>{message}</figcaption>
     </figure>
   )

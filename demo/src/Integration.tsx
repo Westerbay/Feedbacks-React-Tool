@@ -2,7 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { CodeBlock } from './CodeBlock'
 
 const repository = 'https://github.com/Westerbay/Feedbacks-React-Tool'
-export const guideUrl = repository + '#intégration'
+export const guideUrl = repository + '#integration'
 export { repository }
 
 const example = `import { FeedbackWidget }
@@ -21,14 +21,14 @@ export function Integration() {
     <section className="integration" id="integration" aria-labelledby="integration-title">
       <div className="wrap integration-grid">
         <div>
-          <h2 id="integration-title">Intégration React</h2>
-          <p>Montez le widget à la racine de votre application React. Vous lui fournissez les retours à afficher et la fonction qui les enregistre.</p>
-          <a className="guide-link" href={guideUrl}>Lire le guide d’intégration <ArrowUpRight size={17} /></a>
+          <h2 id="integration-title">React integration</h2>
+          <p>Mount the widget at the root of your React app. Pass it the feedback to display and the function that saves it.</p>
+          <a className="guide-link" href={guideUrl}>Read the integration guide <ArrowUpRight size={17} /></a>
         </div>
         <div className="code-sample">
           <div className="code-title">App.tsx</div>
-          <CodeBlock language="tsx" label="Extrait d’intégration React">{example}</CodeBlock>
-          <p><code>saveFeedback(draft, screenshot?)</code> reçoit le texte, la page, la cible et ses coordonnées dans <code>draft</code>, puis un PNG quand la capture est disponible.</p>
+          <CodeBlock language="tsx" label="React integration example">{example}</CodeBlock>
+          <p><code>saveFeedback(draft, screenshot?)</code> receives the message, page, target, and coordinates in <code>draft</code>, along with a PNG when a screenshot is available.</p>
         </div>
       </div>
     </section>

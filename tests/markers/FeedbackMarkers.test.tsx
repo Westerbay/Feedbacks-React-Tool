@@ -6,7 +6,7 @@ import { AnchoredPanel } from '../../src/markers/AnchoredPanel.js'
 import { FeedbackMarkers } from '../../src/markers/index.js'
 import { useCommentMutations } from '../../src/useFeedbackWidget.js'
 
-const pageKey = '/commande'
+const pageKey = '/checkout'
 const first = {
   id: '1',
   pageKey,
@@ -17,7 +17,7 @@ const second = {
   ...first,
   id: '2',
   target: { kind: 'dom-id', value: 'pay' },
-  message: 'Le libellé est ambigu.',
+  message: 'The label is unclear.',
 } satisfies Feedback
 
 function mountTarget(parent: HTMLElement = document.body) {
@@ -75,19 +75,19 @@ describe('FeedbackMarkers', () => {
     mountTarget()
     const widget = setup([first, second, { ...second, pageKey: '/autre' }])
 
-    const marker = await screen.findByRole('button', { name: '2 commentaires' })
+    const marker = await screen.findByRole('button', { name: '2 comments' })
     fireEvent.click(marker)
-    const reader = screen.getByRole('dialog', { name: 'Commentaires' })
-    const closeButton = within(reader).getByRole('button', { name: 'Fermer les commentaires' })
+    const reader = screen.getByRole('dialog', { name: 'Comments' })
+    const closeButton = within(reader).getByRole('button', { name: 'Close comments' })
     expect(document.activeElement).toBe(closeButton)
     expect(within(reader).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       first.message, second.message,
     ])
     expect(reader.querySelector('img')).toBeNull()
 
-    widget.update([{ ...first, message: 'Texte actualisé' }])
-    await waitFor(() => expect(within(reader).getByRole('listitem').textContent).toBe('Texte actualisé'))
-    expect(marker.getAttribute('aria-label')).toBe('1 commentaire')
+    widget.update([{ ...first, message: 'Updated text' }])
+    await waitFor(() => expect(within(reader).getByRole('listitem').textContent).toBe('Updated text'))
+    expect(marker.getAttribute('aria-label')).toBe('1 comment')
     fireEvent.keyDown(closeButton, { key: 'Escape' })
     expect(document.activeElement).toBe(marker)
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -95,7 +95,7 @@ describe('FeedbackMarkers', () => {
     fireEvent.click(marker)
     widget.update([], '/autre')
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.queryByRole('button', { name: '1 commentaire' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '1 comment' })).toBeNull()
     expect(document.activeElement).toBe(widget.fallbackFocus)
   })
 
@@ -105,9 +105,9 @@ describe('FeedbackMarkers', () => {
     const onComment = vi.fn()
     setup([first, second], onComment)
 
-    fireEvent.click(await screen.findByRole('button', { name: '2 commentaires' }))
-    const reader = screen.getByRole('dialog', { name: 'Commentaires' })
-    fireEvent.click(within(reader).getByRole('button', { name: 'Commenter cet élément' }))
+    fireEvent.click(await screen.findByRole('button', { name: '2 comments' }))
+    const reader = screen.getByRole('dialog', { name: 'Comments' })
+    fireEvent.click(within(reader).getByRole('button', { name: 'Comment on this element' }))
 
     expect(onComment).toHaveBeenCalledExactlyOnceWith(target)
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -123,51 +123,51 @@ describe('FeedbackMarkers', () => {
       canEdit: (comment) => comment.id === second.id,
       canDelete: () => false,
     })
-    fireEvent.click(await screen.findByRole('button', { name: '2 commentaires' }))
-    const reader = within(screen.getByRole('dialog', { name: 'Commentaires' }))
+    fireEvent.click(await screen.findByRole('button', { name: '2 comments' }))
+    const reader = within(screen.getByRole('dialog', { name: 'Comments' }))
     const [readOnly, editable] = reader.getAllByRole('listitem').map((element) => within(element))
     expect(readOnly.queryByRole('button')).toBeNull()
-    expect(editable.queryByRole('button', { name: 'Supprimer le commentaire' })).toBeNull()
-    fireEvent.click(editable.getByRole('button', { name: 'Modifier le commentaire' }))
+    expect(editable.queryByRole('button', { name: 'Delete comment' })).toBeNull()
+    fireEvent.click(editable.getByRole('button', { name: 'Edit comment' }))
     const editor = editable.getByRole<HTMLTextAreaElement>('textbox')
     expect(editor.value).toBe(second.message)
     expect(document.activeElement).toBe(editor)
 
-    fireEvent.change(editor, { target: { value: '  Libellé corrigé.  ' } })
+    fireEvent.change(editor, { target: { value: '  Corrected label.  ' } })
     fireEvent.keyDown(editor, { key: 'Enter' })
-    expect(await editable.findByRole('alert')).toHaveProperty('textContent', 'La modification a échoué. Réessayez.')
-    expect(editor.value).toBe('  Libellé corrigé.  ')
-    expect(onEdit).toHaveBeenNthCalledWith(1, second.id, 'Libellé corrigé.')
-    fireEvent.click(editable.getByRole('button', { name: 'Enregistrer' }))
+    expect(await editable.findByRole('alert')).toHaveProperty('textContent', 'Could not save the edit. Try again.')
+    expect(editor.value).toBe('  Corrected label.  ')
+    expect(onEdit).toHaveBeenNthCalledWith(1, second.id, 'Corrected label.')
+    fireEvent.click(editable.getByRole('button', { name: 'Save' }))
     await editable.findByText(second.message)
-    expect(onEdit).toHaveBeenNthCalledWith(2, second.id, 'Libellé corrigé.')
+    expect(onEdit).toHaveBeenNthCalledWith(2, second.id, 'Corrected label.')
     expect(onDelete).not.toHaveBeenCalled()
 
-    widget.update([first, { ...second, message: 'Libellé corrigé.' }])
-    expect(await editable.findByText('Libellé corrigé.')).toBeTruthy()
+    widget.update([first, { ...second, message: 'Corrected label.' }])
+    expect(await editable.findByText('Corrected label.')).toBeTruthy()
   })
 
   it('requires confirmation before deletion and waits for feedbacks before removing the marker', async () => {
     mountTarget()
     const onDelete = vi.fn().mockRejectedValueOnce(new Error('delete rejected')).mockResolvedValueOnce(undefined)
     const widget = setup([second], undefined, undefined, { onDelete })
-    const marker = await screen.findByRole('button', { name: '1 commentaire' })
+    const marker = await screen.findByRole('button', { name: '1 comment' })
     fireEvent.click(marker)
-    const reader = within(screen.getByRole('dialog', { name: 'Commentaires' }))
-    expect(reader.queryByRole('button', { name: 'Modifier le commentaire' })).toBeNull()
-    fireEvent.click(reader.getByRole('button', { name: 'Supprimer le commentaire' }))
-    const confirmation = within(reader.getByRole('group', { name: 'Supprimer ce commentaire ?' }))
-    expect(document.activeElement).toBe(confirmation.getByRole('button', { name: 'Annuler' }))
+    const reader = within(screen.getByRole('dialog', { name: 'Comments' }))
+    expect(reader.queryByRole('button', { name: 'Edit comment' })).toBeNull()
+    fireEvent.click(reader.getByRole('button', { name: 'Delete comment' }))
+    const confirmation = within(reader.getByRole('group', { name: 'Delete this comment?' }))
+    expect(document.activeElement).toBe(confirmation.getByRole('button', { name: 'Cancel' }))
     expect(onDelete).not.toHaveBeenCalled()
-    fireEvent.keyDown(confirmation.getByRole('button', { name: 'Annuler' }), { key: 'Escape' })
-    expect(document.activeElement).toBe(reader.getByRole('button', { name: 'Supprimer le commentaire' }))
+    fireEvent.keyDown(confirmation.getByRole('button', { name: 'Cancel' }), { key: 'Escape' })
+    expect(document.activeElement).toBe(reader.getByRole('button', { name: 'Delete comment' }))
     expect(onDelete).not.toHaveBeenCalled()
 
-    fireEvent.click(reader.getByRole('button', { name: 'Supprimer le commentaire' }))
-    fireEvent.click(reader.getByRole('button', { name: 'Confirmer la suppression' }))
-    expect(await reader.findByRole('alert')).toHaveProperty('textContent', 'La suppression a échoué. Réessayez.')
+    fireEvent.click(reader.getByRole('button', { name: 'Delete comment' }))
+    fireEvent.click(reader.getByRole('button', { name: 'Confirm deletion' }))
+    expect(await reader.findByRole('alert')).toHaveProperty('textContent', 'Could not delete the comment. Try again.')
     expect(reader.getByText(second.message)).toBeTruthy()
-    fireEvent.click(reader.getByRole('button', { name: 'Confirmer la suppression' }))
+    fireEvent.click(reader.getByRole('button', { name: 'Confirm deletion' }))
     await waitFor(() => expect(reader.queryByRole('group')).toBeNull())
     expect(onDelete).toHaveBeenCalledTimes(2)
     expect(onDelete).toHaveBeenLastCalledWith(second.id)
@@ -194,10 +194,10 @@ describe('FeedbackMarkers', () => {
 
     const widget = setup([
       first,
-      { ...first, id: 'left', target: { kind: 'dom-id', value: 'left' }, message: 'Premier repère' },
-      { ...first, id: 'neighbor', target: { kind: 'dom-id', value: 'neighbor' }, message: 'Second repère' },
+      { ...first, id: 'left', target: { kind: 'dom-id', value: 'left' }, message: 'First marker' },
+      { ...first, id: 'neighbor', target: { kind: 'dom-id', value: 'neighbor' }, message: 'Second marker' },
     ], undefined, launcherBounds)
-    const markers = await screen.findAllByRole<HTMLButtonElement>('button', { name: '1 commentaire' })
+    const markers = await screen.findAllByRole<HTMLButtonElement>('button', { name: '1 comment' })
     const markerBounds = markers.map(({ style }) =>
       new DOMRect(parseFloat(style.left), parseFloat(style.top), parseFloat(style.width), parseFloat(style.height)),
     )
@@ -212,11 +212,11 @@ describe('FeedbackMarkers', () => {
       }
     }
 
-    for (const [index, message] of [first.message, 'Premier repère', 'Second repère'].entries()) {
+    for (const [index, message] of [first.message, 'First marker', 'Second marker'].entries()) {
       fireEvent.click(markers[index])
-      const reader = screen.getByRole('dialog', { name: 'Commentaires' })
+      const reader = screen.getByRole('dialog', { name: 'Comments' })
       expect(within(reader).getByRole('listitem').textContent).toBe(message)
-      fireEvent.click(within(reader).getByRole('button', { name: 'Fermer les commentaires' }))
+      fireEvent.click(within(reader).getByRole('button', { name: 'Close comments' }))
     }
     const onLauncherClick = vi.fn()
     widget.fallbackFocus.addEventListener('click', onLauncherClick)
@@ -228,22 +228,22 @@ describe('FeedbackMarkers', () => {
     const { target } = mountTarget()
     const query = vi.spyOn(document, 'querySelectorAll')
     setup([first])
-    const marker = await screen.findByRole('button', { name: '1 commentaire' })
+    const marker = await screen.findByRole('button', { name: '1 comment' })
     query.mockClear()
     fireEvent.click(marker)
     await act(async () => { await new Promise(requestAnimationFrame) })
     expect(query.mock.calls.filter(([selector]) => selector === '[data-feedback-id]')).toHaveLength(0)
 
     target.remove()
-    await waitFor(() => expect(screen.queryByRole('button', { name: '1 commentaire' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: '1 comment' })).toBeNull())
 
     mountTarget()
-    await screen.findByRole('button', { name: '1 commentaire' })
+    await screen.findByRole('button', { name: '1 comment' })
     const duplicate = mountTarget().target
-    await waitFor(() => expect(screen.queryByRole('button', { name: '1 commentaire' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: '1 comment' })).toBeNull())
 
     duplicate.remove()
-    await screen.findByRole('button', { name: '1 commentaire' })
+    await screen.findByRole('button', { name: '1 comment' })
   })
 
   it('tracks nested scroll, hides fully clipped targets and removes subscriptions on unmount', async () => {
@@ -257,7 +257,7 @@ describe('FeedbackMarkers', () => {
     const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect')
     const removeListener = vi.spyOn(window, 'removeEventListener')
     const widget = setup([first])
-    const marker = await screen.findByRole('button', { name: '1 commentaire' })
+    const marker = await screen.findByRole('button', { name: '1 comment' })
     expect(marker.style.top).toBe('80px')
 
     bounds.mockReturnValue(new DOMRect(60, 24, 80, 35))
@@ -266,7 +266,7 @@ describe('FeedbackMarkers', () => {
 
     bounds.mockReturnValue(new DOMRect(60, 150, 80, 35))
     fireEvent.scroll(clip)
-    await waitFor(() => expect(screen.queryByRole('button', { name: '1 commentaire' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: '1 comment' })).toBeNull())
 
     disconnect.mockClear()
     removeListener.mockClear()

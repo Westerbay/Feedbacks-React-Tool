@@ -34,8 +34,8 @@ function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, captu
         className="rfw-launcher"
         ref={launcher}
         type="button"
-        aria-label={open ? 'Quitter le mode feedback' : 'Ouvrir le mode feedback'}
-        title={open ? 'Quitter le mode feedback' : 'Commenter cette page'}
+        aria-label={open ? 'Exit feedback mode' : 'Open feedback mode'}
+        title={open ? 'Exit feedback mode' : 'Comment on this page'}
         aria-pressed={open}
         onClick={toggle}
       >
@@ -43,7 +43,7 @@ function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, captu
       </button>
       {root && open && (selection ? (
         <AnchoredPanel reference={selection.element} widgetRoot={root} className="rfw-composer-panel"
-          highlightReference role="dialog" aria-label="Nouveau commentaire">
+          highlightReference role="dialog" aria-label="New comment">
           <FeedbackComposer
             widgetRoot={root}
             selection={{ pageKey, target: selection.target, bounds: selection.bounds }}

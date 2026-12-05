@@ -31,7 +31,7 @@ export function FeedbackMarkers(props: FeedbackMarkersProps) {
               position: 'fixed', left: x, top: y, width: markerSize, height: markerSize,
               zIndex: focusedId === id ? 4 : undefined,
             }}
-            aria-label={comments.length === 1 ? '1 commentaire' : `${comments.length} commentaires`}
+            aria-label={comments.length === 1 ? '1 comment' : `${comments.length} comments`}
             aria-haspopup="dialog"
             aria-expanded={isOpen}
             aria-controls={isOpen ? readerId : undefined}
@@ -53,20 +53,20 @@ export function FeedbackMarkers(props: FeedbackMarkersProps) {
           widgetRoot={props.widgetRoot}
           className={isThread ? 'rfw-reader rfw-reader--thread' : 'rfw-reader'}
           id={readerId}
-          aria-label="Commentaires"
+          aria-label="Comments"
           placement="left"
           role="dialog"
           onKeyDown={handleEscape}
         >
           <div className="rfw-reader-header">
-            {isThread && <h2>{commentCount} {commentCount === 1 ? 'commentaire' : 'commentaires'}</h2>}
+            {isThread && <h2>{commentCount} {commentCount === 1 ? 'comment' : 'comments'}</h2>}
             <div className="rfw-reader-actions">
               {props.onComment && (
                 <button
                   type="button"
                   className="rfw-icon-action"
-                  aria-label="Commenter cet élément"
-                  title="Commenter cet élément"
+                  aria-label="Comment on this element"
+                  title="Comment on this element"
                   onClick={commentOnActiveTarget}
                 >
                   <WidgetIcon name="reply" />
@@ -74,8 +74,8 @@ export function FeedbackMarkers(props: FeedbackMarkersProps) {
               )}
               <button
                 type="button"
-                aria-label="Fermer les commentaires"
-                title="Fermer les commentaires"
+                aria-label="Close comments"
+                title="Close comments"
                 className="rfw-icon-action"
                 onClick={closeReader}
                 ref={readerCloseButton}

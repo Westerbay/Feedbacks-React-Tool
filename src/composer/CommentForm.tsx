@@ -3,17 +3,17 @@ import { WidgetIcon } from '../WidgetIcon.js'
 
 const copy = {
   create: {
-    label: 'Ajouter un commentaire',
-    submit: 'Envoyer',
-    pending: 'Envoi en cours…',
-    error: 'L’envoi a échoué. Réessayez.',
+    label: 'Add a comment',
+    submit: 'Send',
+    pending: 'Sending…',
+    error: 'Could not send the comment. Try again.',
     enterKeyHint: 'send',
   },
   edit: {
-    label: 'Modifier le commentaire',
-    submit: 'Enregistrer',
-    pending: 'Enregistrement…',
-    error: 'La modification a échoué. Réessayez.',
+    label: 'Edit comment',
+    submit: 'Save',
+    pending: 'Saving…',
+    error: 'Could not save the edit. Try again.',
     enterKeyHint: 'done',
   },
 } as const
@@ -62,12 +62,12 @@ export function CommentForm({
       )}
       <div className="rfw-inline-actions">
         <button type="button" className="rfw-icon-action" disabled={pending} onClick={onCancel}
-          aria-label="Annuler" title="Annuler">
+          aria-label="Cancel" title="Cancel">
           <WidgetIcon name="close" />
         </button>
         <button type="submit" className="rfw-icon-action rfw-round-action" disabled={!canSubmit}
           aria-disabled={pending || undefined} aria-label={pending ? labels.pending : labels.submit}
-          title={pending ? labels.pending : `${labels.submit} (Entrée)`}>
+          title={pending ? labels.pending : `${labels.submit} (Enter)`}>
           <WidgetIcon name={pending ? 'pending' : 'send'} />
         </button>
       </div>

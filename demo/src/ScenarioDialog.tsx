@@ -12,15 +12,15 @@ export function ScenarioDialog({ scenario, onCancel, onConfirm }: Props) {
       <section role="dialog" aria-labelledby="review-title" className="scenario-dialog" data-feedback-capture
         onKeyDown={(event) => { if (event.key === 'Escape') onCancel() }}>
         <div className="dialog-header">
-          <h2 id="review-title" tabIndex={-1} ref={title}>Récapitulatif du test</h2>
-          <button type="button" className="close-dialog" aria-label="Fermer le récapitulatif" onClick={onCancel}>
+          <h2 id="review-title" tabIndex={-1} ref={title}>Test summary</h2>
+          <button type="button" className="close-dialog" aria-label="Close summary" onClick={onCancel}>
             <X size={20} aria-hidden="true" />
           </button>
         </div>
         <ScenarioValues scenario={scenario} />
         <div className="dialog-actions">
-          <button type="button" className="control secondary" onClick={onCancel}>Retour</button>
-          <button type="button" className="control primary" data-feedback-id="scenario.confirm" onClick={onConfirm}>Valider le scénario</button>
+          <button type="button" className="control secondary" onClick={onCancel}>Back</button>
+          <button type="button" className="control primary" data-feedback-id="scenario.confirm" onClick={onConfirm}>Confirm scenario</button>
         </div>
       </section>
     </div>

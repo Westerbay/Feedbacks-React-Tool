@@ -2,15 +2,15 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 async function commentOn(page: Page, target: Locator, message: string) {
   await target.scrollIntoViewIfNeeded()
-  await page.getByRole('button', { name: 'Ouvrir le mode feedback' }).click()
+  await page.getByRole('button', { name: 'Open feedback mode' }).click()
   // The inspector intercepts the pointer at the host element's location.
   await target.click({ force: true })
-  const composer = page.getByRole('textbox', { name: 'Ajouter un commentaire' })
+  const composer = page.getByRole('textbox', { name: 'Add a comment' })
   await composer.fill(message)
   await composer.press('Enter')
   const entry = page.getByRole('listitem').filter({ has: page.getByText(message, { exact: true }) })
   await expect(entry).toBeAttached()
-  await page.getByRole('button', { name: 'Quitter le mode feedback' }).click()
+  await page.getByRole('button', { name: 'Exit feedback mode' }).click()
   return entry
 }
 
@@ -18,8 +18,8 @@ test.use({ reducedMotion: 'reduce' })
 
 test('exports the section background behind the integration paragraph', async ({ page }) => {
   await page.goto('./')
-  const section = page.getByRole('region', { name: 'Intégration React' })
-  const entry = await commentOn(page, section.getByText(/^Montez le widget/), 'Préciser le branchement.')
+  const section = page.getByRole('region', { name: 'React integration' })
+  const entry = await commentOn(page, section.getByText(/^Mount the widget/), 'Clarify the integration.')
   const color = await section.evaluate(el => getComputedStyle(el).backgroundColor)
   const pixel = await entry.getByRole('img').evaluate(async (img: HTMLImageElement) => {
     await img.decode()
@@ -33,13 +33,13 @@ test('exports the section background behind the integration paragraph', async ({
 
 test('captures the feedback instructions while protecting existing comments and their images', async ({ page }) => {
   await page.goto('./')
-  const help = page.getByText(/^Appuyez sur Entrée/)
-  const first = await commentOn(page, help, 'Préciser le raccourci.')
+  const help = page.getByText(/^Press Enter/)
+  const first = await commentOn(page, help, 'Clarify the shortcut.')
   const image = first.getByRole('img')
   await expect(image).toBeVisible()
-  const second = await commentOn(page, first.getByText('Préciser le raccourci.', { exact: true }), 'Sur un commentaire.')
+  const second = await commentOn(page, first.getByText('Clarify the shortcut.', { exact: true }), 'On a comment.')
   await expect(second.getByRole('img')).toHaveCount(0)
-  const third = await commentOn(page, image, 'Sur une capture.')
+  const third = await commentOn(page, image, 'On a screenshot.')
   await expect(third.getByRole('img')).toHaveCount(0)
 })
 
@@ -101,7 +101,7 @@ for (const { attachment, surface } of backgrounds) {
       }
     ` })
     const scope = page.locator('.integration-grid > div').first()
-    const target = scope.getByText(/^Montez le widget/)
+    const target = scope.getByText(/^Mount the widget/)
     // Keep the entire crop visible at two distinct viewport positions.
     for (const top of mixed ? [50, 180] : [100]) {
       await scope.evaluate((el, y) => window.scrollBy(0, el.getBoundingClientRect().top - y), top)
@@ -110,7 +110,7 @@ for (const { attachment, surface } of backgrounds) {
         return { x: Math.round(x), y: Math.round(y), width: Math.floor(width), height: Math.floor(height) }
       })
       const reference = await page.screenshot({ clip, scale: 'css' })
-      const entry = await commentOn(page, target, `Vérifier le décor à ${top}.`)
+      const entry = await commentOn(page, target, `Check the background at ${top}.`)
       await expectSameBackground(entry.getByRole('img'), reference)
     }
   })
@@ -126,7 +126,7 @@ test('keeps the heading and selected paragraph on their native text rows', async
   ` })
   const scope = page.locator('.integration-grid > div').first()
   const reference = await scope.screenshot({ scale: 'css' })
-  const entry = await commentOn(page, scope.getByText(/^Montez le widget/), 'Vérifier le texte.')
+  const entry = await commentOn(page, scope.getByText(/^Mount the widget/), 'Check the text.')
   const offsets = await entry.getByRole('img').evaluate(async (img: HTMLImageElement, reference) => {
     const native = new Image()
     native.src = 'data:image/png;base64,' + reference

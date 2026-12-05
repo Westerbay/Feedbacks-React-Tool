@@ -5,7 +5,7 @@ import { FeedbackComposer } from '../../src/composer/FeedbackComposer.js'
 import type { FeedbackDraft } from '../../src/contracts.js'
 
 const selection = {
-  pageKey: '/commande',
+  pageKey: '/checkout',
   target: { kind: 'feedback-id', value: 'payer' },
   bounds: { x: 24, y: 47, width: 100, height: 33 },
 } satisfies Omit<FeedbackDraft, 'message'>
@@ -26,8 +26,8 @@ function openComposer(onSubmit = vi.fn<(draft: FeedbackDraft) => void | Promise<
 
   return {
     ...view,
-    input: screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Ajouter un commentaire' }),
-    form: screen.getByRole('form', { name: 'Ajouter un commentaire' }),
+    input: screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Add a comment' }),
+    form: screen.getByRole('form', { name: 'Add a comment' }),
     onSubmit,
     onCancel,
     onSuccess,
@@ -47,12 +47,12 @@ function deferSubmission() {
 afterEach(cleanup)
 
 describe('FeedbackComposer', () => {
-  it('focuses the labeled input, prevents whitespace submissions and cancels through Escape or Annuler', () => {
+  it('focuses the labeled input, prevents whitespace submissions and cancels through Escape or Cancel', () => {
     const composer = openComposer()
 
     expect(document.activeElement).toBe(composer.input)
     fireEvent.change(composer.input, { target: { value: ' \n  ' } })
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Envoyer' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Send' }).disabled).toBe(true)
     fireEvent.submit(composer.form)
     fireEvent.keyDown(composer.input, { key: 'Enter' })
     expect(composer.onSubmit).not.toHaveBeenCalled()
@@ -60,14 +60,14 @@ describe('FeedbackComposer', () => {
     fireEvent.keyDown(composer.input, { key: 'Escape', keyCode: 229 })
     expect(composer.onCancel).not.toHaveBeenCalled()
     fireEvent.keyDown(composer.input, { key: 'Escape' })
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(composer.onCancel).toHaveBeenCalledTimes(2)
   })
 
   it('sends the trimmed message and frozen selection once while the host is pending', async () => {
     const pending = deferSubmission()
     const composer = openComposer(vi.fn(() => pending.promise))
-    fireEvent.change(composer.input, { target: { value: '  Manque un libellé \n' } })
+    fireEvent.change(composer.input, { target: { value: '  A label is missing \n' } })
 
     act(() => {
       fireEvent.keyDown(composer.input, { key: 'Enter', isComposing: true })
@@ -77,27 +77,27 @@ describe('FeedbackComposer', () => {
     })
     expect(composer.onSubmit).toHaveBeenCalledExactlyOnceWith({
       ...selection,
-      message: 'Manque un libellé',
+      message: 'A label is missing',
     })
     expect(composer.input.readOnly).toBe(true)
-    const sendButton = screen.getByRole('button', { name: 'Envoi en cours…' })
+    const sendButton = screen.getByRole('button', { name: 'Sending…' })
     expect(sendButton.getAttribute('aria-disabled')).toBe('true')
     fireEvent.keyDown(composer.input, { key: 'Escape' })
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(composer.onCancel).not.toHaveBeenCalled()
 
     await act(async () => pending.resolve())
     expect(composer.onSuccess).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['exception', 'rejet'])('preserves the message and allows retry after %s', async (failure) => {
+  it.each(['exception', 'rejection'])('preserves the message and allows retry after %s', async (failure) => {
     const onSubmit = vi.fn<(draft: FeedbackDraft) => void | Promise<void>>().mockImplementationOnce(() => {
       const error = new Error('host failure')
       if (failure === 'exception') throw error
       return Promise.reject(error)
     })
     const composer = openComposer(onSubmit)
-    const originalMessage = '  Un commentaire à conserver  '
+    const originalMessage = '  A comment to keep  '
     fireEvent.change(composer.input, { target: { value: originalMessage } })
     fireEvent.submit(composer.form)
 
@@ -107,11 +107,11 @@ describe('FeedbackComposer', () => {
     expect(composer.input.readOnly).toBe(false)
     expect(composer.onSuccess).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(composer.onSuccess).toHaveBeenCalledTimes(1))
     expect(composer.onSubmit).toHaveBeenNthCalledWith(2, {
       ...selection,
-      message: 'Un commentaire à conserver',
+      message: 'A comment to keep',
     })
   })
 
@@ -131,16 +131,16 @@ describe('FeedbackComposer', () => {
     else expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it.each(['résolution', 'rejet'])('ignores a late %s after unmount', async (result) => {
+  it.each(['resolution', 'rejection'])('ignores a late %s after unmount', async (result) => {
     const pending = deferSubmission()
     const previous = openComposer(vi.fn(() => pending.promise))
-    fireEvent.change(previous.input, { target: { value: 'Ancien commentaire' } })
+    fireEvent.change(previous.input, { target: { value: 'Old comment' } })
     fireEvent.submit(previous.form)
     previous.unmount()
 
     const current = openComposer()
     await act(async () => {
-      if (result === 'résolution') pending.resolve()
+      if (result === 'resolution') pending.resolve()
       else pending.reject(new Error('late host failure'))
     })
 
