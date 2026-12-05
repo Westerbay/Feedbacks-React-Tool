@@ -151,7 +151,7 @@ it('cleans up active subscriptions on disable and unmount under StrictMode', asy
 })
 
 it.each([
-  ['page change', { pageKey: '/livraison' }, { pageKey: '/livraison' }],
+  ['page change', { pageKey: '/delivery' }, { pageKey: '/delivery' }],
   ['disable', { enabled: false }, { enabled: true }],
 ] satisfies [string, Partial<FeedbackWidgetProps>, Partial<FeedbackWidgetProps>][])(
   'keeps the new draft intact when an earlier submission settles after %s',

@@ -96,7 +96,22 @@ test('activates the widget from the header and switches the viewer image', async
   await page.getByRole('button', { name: 'See details' }).click()
   await expect(page.getByRole('img', { name: 'Close-up of the linen weave' })).toBeVisible()
   await page.getByRole('link', { name: 'Try the form' }).click()
+  await expect(page).toHaveURL(/#form$/)
   await expect(page.getByRole('heading', { name: 'Test form' })).toBeInViewport()
+})
+
+test('opens the feedback deep link and uses English navigation anchors', async ({ page }) => {
+  await page.goto('./#feedback')
+  await expect(page.getByRole('heading', { name: 'Your feedback' })).toBeInViewport()
+
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  await navigation.getByRole('link', { name: 'Examples' }).click()
+  await expect(page).toHaveURL(/#examples$/)
+  await expect(page.getByRole('heading', { name: 'Image viewer' })).toBeInViewport()
+
+  await navigation.getByRole('link', { name: 'Your feedback' }).click()
+  await expect(page).toHaveURL(/#feedback$/)
+  await expect(page.getByRole('heading', { name: 'Your feedback' })).toBeInViewport()
 })
 
 test('anchors a feedback to the viewer paragraph inside its focusable section', async ({ page }) => {

@@ -26,7 +26,7 @@ function Capture({ screenshot }: { screenshot: Blob }) {
 
 export function FeedbackLog({ feedbacks }: { feedbacks: readonly DemoFeedback[] }) {
   return (
-    <section id="retours" className="notes" aria-labelledby="feedback-title">
+    <section id="feedback" className="notes" aria-labelledby="feedback-title">
       <div className="wrap notes-grid">
         <div className="notes-intro">
           <h2 id="feedback-title">Your feedback</h2>

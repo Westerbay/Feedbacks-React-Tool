@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import { FeedbackWidget, type FeedbackDraft } from '@westerbay/react-feedback'
 import { ScenarioForm, type Scenario } from './ScenarioForm'
@@ -19,8 +19,13 @@ export function App() {
   const page = useRef<HTMLDivElement>(null)
   usePageMotion(page)
 
+  useEffect(() => {
+    // The browser may try to follow the initial fragment before React mounts its target.
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+  }, [])
+
   function startAnnotation() {
-    document.getElementById('exemples')?.scrollIntoView()
+    document.getElementById('examples')?.scrollIntoView()
     // The showcase uses the same launcher as a visitor opening the floating bubble.
     document.querySelector<HTMLButtonElement>('.rfw-launcher[aria-pressed="false"]')?.click()
   }
@@ -58,16 +63,16 @@ export function App() {
 
   return (
     <>
-      <div className="page" ref={page} inert={review !== null} id="haut">
-        <a className="skip-link" href="#contenu">Skip to content</a>
+      <div className="page" ref={page} inert={review !== null} id="top">
+        <a className="skip-link" href="#content">Skip to content</a>
         <header className="masthead wrap">
-          <a className="wordmark" href="#haut"><span className="brand-pin" aria-hidden="true" />React Feedback</a>
+          <a className="wordmark" href="#top"><span className="brand-pin" aria-hidden="true" />React Feedback</a>
           <nav aria-label="Main navigation">
-            <a href="#exemples">Examples</a><a href="#retours">Your feedback</a><a href="#integration">Integration</a>
+            <a href="#examples">Examples</a><a href="#feedback">Your feedback</a><a href="#integration">Integration</a>
           </nav>
           <a className="source-link" href={repository}>GitHub <ArrowUpRight size={16} /></a>
         </header>
-        <main id="contenu">
+        <main id="content">
           <div className="wrap">
             <header className="hero">
               <h1>Annotate <span className="inline-swatch" aria-hidden="true"><img src={hem} alt="" /><span className="mini-pin" /></span>{' '}<span className="nowrap">a page</span></h1>
@@ -90,7 +95,7 @@ export function App() {
           <Integration />
         </main>
         <footer className="footer wrap">
-          <a className="wordmark" href="#haut"><span className="brand-pin" aria-hidden="true" />React Feedback</a>
+          <a className="wordmark" href="#top"><span className="brand-pin" aria-hidden="true" />React Feedback</a>
           <a href={repository}>Source code <ArrowUpRight size={16} /></a>
         </footer>
       </div>

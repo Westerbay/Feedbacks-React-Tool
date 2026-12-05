@@ -384,7 +384,7 @@ test.describe('375 px touch viewport', () => {
   test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true })
 
   test('C3/C6 keeps the clipped nested marker and edge panels usable during touch and keyboard input', async ({ page, context }) => {
-    await page.getByRole('button', { name: 'Load one comment on Colissimo' }).click()
+    await page.getByRole('button', { name: 'Load one comment on standard delivery' }).click()
     await page.evaluate(() => window.scrollTo(0, 0))
     await launcher(page).tap()
     const scrollArea = page.getByLabel('Delivery options')
