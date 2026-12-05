@@ -4,62 +4,56 @@
 
 The widget runs entirely in the browser. Keep feedback in React state for a quick trial, or use `onSubmit` to save comments through your own API and pass the saved comments back through `feedbacks`. Your app controls when the widget appears and manages storage and access.
 
-## Try the live demo
-
-Open the [GitHub Pages demo](https://westerbay.github.io/Feedbacks-React-Tool/), click **Select an element**, and leave a comment on the **Try the form** link. Open the marker to read, edit, or delete your comment. **Your feedback** shows the target, its coordinates, and the downloadable PNG. You can also annotate the image viewer, the test form, and its summary dialog. Feedback and screenshots stay in the tab until you reload.
-
-![Example screenshot from the GitHub Pages demo with the form link outlined in blue](https://raw.githubusercontent.com/Westerbay/Feedbacks-React-Tool/main/demo/src/media/example-screenshot.png)
-
 ## Install
 
-Once the package is available on npm, install it in your React app.
+Install the public package in your React app. [View on npm](https://www.npmjs.com/package/@westerbay/react-feedback)
 
 ```sh
 npm install @westerbay/react-feedback
 ```
 
-To build a local archive, run these commands from a clone of this repository with Node.js 24 and npm.
-
-```sh
-npm ci
-npm pack
-```
-
-Install the generated archive in your React app.
-
-```sh
-npm install /path/to/westerbay-react-feedback-0.1.0.tgz
-```
-
 The ESM package includes the component, TypeScript types, and a stylesheet. It uses React and React DOM from the host application.
+
+## Try the live demo
+
+Click **Select an element**, then leave a comment on **See details** or **Try the form**. Reopen the comment from its marker. **Your feedback** shows the target, its coordinates, and the downloadable PNG. Feedback and screenshots stay in the tab until you reload. [Open the live demo](https://westerbay.github.io/Feedbacks-React-Tool/)
+
+![The demo’s image viewer with a blue marker and an open comment on the See details button](https://raw.githubusercontent.com/Westerbay/Feedbacks-React-Tool/main/docs/images/widget-preview.webp)
 
 ## Integration
 
-Mount the component once at the root and import the stylesheet. This example keeps feedback in memory for the session.
+Mount `PreviewFeedback` once near the root of your app. This example keeps feedback in React state for the session.
 
 ```tsx
 'use client'
 
 import { useState } from 'react'
-import { FeedbackWidget, type Feedback } from '@westerbay/react-feedback'
+import {
+  FeedbackWidget,
+  type Feedback,
+  type FeedbackDraft,
+} from '@westerbay/react-feedback'
 import '@westerbay/react-feedback/style.css'
 
-export function PreviewFeedback({ enabled, pageKey }: { enabled: boolean; pageKey?: string }) {
+export function PreviewFeedback() {
   const [feedbacks, setFeedbacks] = useState<Feedback[]>([])
+
+  const handleSubmit = ({ message, pageKey, target }: FeedbackDraft) => {
+    const feedback: Feedback = { id: crypto.randomUUID(), message, pageKey, target }
+    setFeedbacks((current) => [...current, feedback])
+  }
 
   return (
     <FeedbackWidget
-      enabled={enabled}
-      pageKey={pageKey}
+      enabled
       feedbacks={feedbacks}
-      onSubmit={({ message, pageKey, target }) => {
-        const feedback = { id: crypto.randomUUID(), message, pageKey, target }
-        setFeedbacks((current) => [...current, feedback])
-      }}
+      onSubmit={handleSubmit}
     />
   )
 }
 ```
+
+Keep `'use client'` if this file is the client boundary in a Next.js App Router project. A standard Vite React app can omit it. [React’s `use client` reference](https://react.dev/reference/rsc/use-client)
 
 - **`enabled`** controls visibility. Pass a boolean from your environment configuration, such as `import.meta.env.DEV` in Vite. Disabling the widget removes the launcher and its subscriptions.
 - **`feedbacks`** holds the comments to display. Pass a new array when a comment is added, edited, or deleted. Comments on the same element share a marker.
@@ -106,6 +100,8 @@ npm run demo
 ```
 
 Open the local address printed in the terminal. Turn on feedback mode, select **Pay**, and submit a comment. Check that the **Received screenshots** section shows the outlined button and that the simulated payment count stays at zero. Open the marker, press Escape, then click the button normally. The demo keeps data in memory. Press Ctrl+C to stop it.
+
+To test a source checkout in your own app, run `npm pack` from the repository root after `npm ci`, then install the generated `.tgz` file in your app with `npm install /path/to/package.tgz`.
 
 ```sh
 npm run typecheck
