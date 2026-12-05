@@ -8,7 +8,7 @@ The widget runs entirely in the browser. Keep feedback in React state for a quic
 
 Open the [GitHub Pages demo](https://westerbay.github.io/Feedbacks-React-Tool/), click **Select an element**, and leave a comment on the **Try the form** link. Open the marker to read, edit, or delete your comment. **Your feedback** shows the target, its coordinates, and the downloadable PNG. You can also annotate the image viewer, the test form, and its summary dialog. Feedback and screenshots stay in the tab until you reload.
 
-![Example screenshot from the GitHub Pages demo with the form link outlined in blue](https://raw.githubusercontent.com/Westerbay/Feedbacks-React-Tool/main/demo/src/media/exemple-capture.png)
+![Example screenshot from the GitHub Pages demo with the form link outlined in blue](https://raw.githubusercontent.com/Westerbay/Feedbacks-React-Tool/main/demo/src/media/example-screenshot.png)
 
 ## Install
 

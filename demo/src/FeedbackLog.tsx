@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
 import { CodeBlock } from './CodeBlock'
 import type { Feedback, FeedbackDraft } from '@westerbay/react-feedback'
-import example from './media/exemple-capture.png'
-import poster from './media/exemple-video.webp'
-import recording from './media/annoter.mp4'
+import example from './media/example-screenshot.png'
+import poster from './media/annotation-demo-poster.webp'
+import recording from './media/annotation-demo.mp4'
 
 export type DemoFeedback = Feedback & Pick<FeedbackDraft, 'bounds'> & { screenshot?: Blob }
 

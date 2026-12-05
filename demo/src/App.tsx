@@ -6,7 +6,7 @@ import { ScenarioDialog } from './ScenarioDialog'
 import { FeedbackLog, type DemoFeedback } from './FeedbackLog'
 import { ImageExample } from './ImageExample'
 import { Integration, repository } from './Integration'
-import hem from './media/atelier-ourlet.webp'
+import hem from './media/placemat-stitching.webp'
 import { usePageMotion } from './usePageMotion'
 
 export function App() {

@@ -1,5 +1,5 @@
-import table from './media/atelier-table.webp'
-import hem from './media/atelier-ourlet.webp'
+import table from './media/table-setting.webp'
+import hem from './media/placemat-stitching.webp'
 import texture from './linen.webp'
 
 export const images = {
