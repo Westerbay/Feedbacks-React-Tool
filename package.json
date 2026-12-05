@@ -1,7 +1,24 @@
 {
   "name": "@westerbay/react-feedback",
   "version": "0.1.0",
-  "description": "Pick elements and leave feedback inside a React app.",
+  "description": "Visual feedback widget for React 18 and 19. Leave comments on UI elements, attach optional screenshots, and use your own backend or local state.",
+  "keywords": [
+    "react",
+    "visual-feedback",
+    "feedback-widget",
+    "element-comments",
+    "ui-review",
+    "staging",
+    "screenshot"
+  ],
+  "homepage": "https://github.com/Westerbay/Feedbacks-React-Tool#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Westerbay/Feedbacks-React-Tool.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Westerbay/Feedbacks-React-Tool/issues"
+  },
   "license": "MIT",
   "type": "module",
   "exports": {

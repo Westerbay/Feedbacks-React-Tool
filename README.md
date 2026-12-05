@@ -1,6 +1,16 @@
-# React Feedback
+# React Feedback — widget de feedback visuel pour React
 
-Ajoutez un mode de commentaire à une application React. Le testeur désigne un élément, écrit un retour et peut relire les commentaires attachés à cette zone. L’application décide quand afficher le widget, comment enregistrer les retours et lesquels lui fournir.
+`@westerbay/react-feedback` ajoute des commentaires directement sur les éléments d’une application React 18 ou 19. En recette ou en préproduction, un testeur peut sélectionner un bouton, laisser un retour, puis rouvrir le commentaire depuis le repère affiché sur l’élément. Le widget peut aussi joindre une capture d’écran cadrée sur la zone sélectionnée.
+
+Le widget fonctionne entièrement côté navigateur. Pour un premier essai, gardez les commentaires dans l’état React. Pour les partager entre testeurs, branchez votre propre API via `onSubmit` et réinjectez les commentaires enregistrés via `feedbacks`. Votre application choisit quand afficher le widget et gère le stockage et les droits d’accès.
+
+## Essayer la démo en ligne
+
+Ouvrez la [démo GitHub Pages](https://westerbay.github.io/Feedbacks-React-Tool/), cliquez sur **Sélectionner un élément**, puis commentez le lien **Tester le formulaire**. Rouvrez le commentaire depuis son repère et retrouvez le PNG dans **Vos retours**. Les commentaires et les captures restent dans l’onglet jusqu’au rechargement.
+
+![Capture fournie par la démo GitHub Pages après un commentaire sur le lien du formulaire](https://raw.githubusercontent.com/Westerbay/Feedbacks-React-Tool/main/demo/src/media/exemple-capture.png)
+
+Vous pouvez aussi annoter la visionneuse, le formulaire et sa fenêtre de récapitulatif. **Vos retours** affiche le message, la cible et ses coordonnées. Le repère permet de modifier ou de supprimer le commentaire.
 
 ## Installation locale
 
@@ -78,11 +88,7 @@ Ouvrez la bulle pour choisir une zone à la souris ou au toucher. Au clavier, ut
 
 Les repères suivent les éléments visibles de la page. La V1 couvre le DOM du document principal et les superpositions CSS ordinaires. Les dialogues modaux natifs, le plein écran et le contenu interne des iframes et des Shadow Roots sont hors de ce périmètre.
 
-## Démo interactive
-
-[Ouvrir la démo GitHub Pages](https://westerbay.github.io/Feedbacks-React-Tool/)
-
-Cliquez sur **Sélectionner un élément** pour annoter la visionneuse, le formulaire de test ou sa fenêtre de récapitulatif. **Vos retours** affiche le message, la cible, les coordonnées et le PNG disponible. Rouvrez le repère pour modifier ou supprimer un commentaire. La section **Intégration React** explique comment brancher le widget. Cette démo conserve les données en mémoire jusqu’au rechargement.
+## Développer la démo
 
 Pour prévisualiser le build public en local, lancez `npm run demo:build` puis `npm run demo:preview`. Le site est servi sous `/Feedbacks-React-Tool/`. Pour vérifier les parcours de cette démo après le build, installez Chromium avec `npx playwright install chromium` puis lancez `npm run test:demo`.
 
