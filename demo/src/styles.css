@@ -63,6 +63,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .mini-pin { position: absolute; bottom: -.045em; right: -.025em; width: .22em; height: .22em; outline: 2px solid var(--paper); }
 .hero-bottom { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: clamp(24px, 2.4vw, 38px); }
 .hero-bottom p, .form-intro p, .notes-intro > p, .integration-grid > div > p { font-size: clamp(1.05rem, 1.55vw, 1.42rem); line-height: 1.4; max-width: 46ch; }
+.hero-install { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.hero-install code { padding: 8px 10px; background: var(--mist); font-size: .875rem; overflow-wrap: anywhere; }
+.hero-install a { display: inline-flex; min-height: 44px; align-items: center; gap: 5px; }
 .action, .control, .example-link, .zoom {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none;
   border: 0; border-radius: 100vmax; min-height: 46px; padding: 10px 21px; font-size: 1rem; font-weight: 560;

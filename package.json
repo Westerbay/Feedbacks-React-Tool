@@ -1,6 +1,6 @@
 {
   "name": "@westerbay/react-feedback",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Visual feedback widget for React 18 and 19. Leave comments on UI elements, attach optional screenshots, and use your own backend or local state.",
   "keywords": [
     "react",

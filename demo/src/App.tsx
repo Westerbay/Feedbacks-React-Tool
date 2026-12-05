@@ -5,7 +5,7 @@ import { ScenarioForm, type Scenario } from './ScenarioForm'
 import { ScenarioDialog } from './ScenarioDialog'
 import { FeedbackLog, type DemoFeedback } from './FeedbackLog'
 import { ImageExample } from './ImageExample'
-import { Integration, repository } from './Integration'
+import { Integration, npmPackageUrl, repository } from './Integration'
 import hem from './media/placemat-stitching.webp'
 import { usePageMotion } from './usePageMotion'
 
@@ -72,7 +72,13 @@ export function App() {
             <header className="hero">
               <h1>Annotate <span className="inline-swatch" aria-hidden="true"><img src={hem} alt="" /><span className="mini-pin" /></span>{' '}<span className="nowrap">a page</span></h1>
               <div className="hero-bottom">
-                <p>The React widget anchors each comment to the selected element on the page.</p>
+                <div>
+                  <p>The React widget anchors each comment to the selected element on the page.</p>
+                  <div className="hero-install">
+                    <code>npm install @westerbay/react-feedback</code>
+                    <a href={npmPackageUrl}>View on npm <ArrowUpRight size={16} aria-hidden="true" /></a>
+                  </div>
+                </div>
                 <button className="action" type="button" onClick={startAnnotation}>Select an element <ArrowDown size={18} /></button>
               </div>
             </header>
