@@ -12,7 +12,7 @@ beforeEach(() => {
   document.body.innerHTML = `
     <button id="pay"><svg><path /></svg></button>
     <a href="#next" data-feedback-id="continue">Suite</a>
-    <a href="#hidden" data-feedback-id="hidden" style="visibility:hidden">Masqué</a>
+    <a href="#hidden" data-feedback-id="hidden" style="visibility:hidden">Hidden</a>
     <div id="widget-root"></div>
   `
   button = document.querySelector('button')!
@@ -59,7 +59,7 @@ function setup() {
     <FeedbackInspector widgetRoot={widgetRoot} onSelect={onSelect} onExit={onExit} />,
     { container: widgetRoot },
   )
-  const surface = screen.getByRole('group', { name: /Sélectionner un élément/ })
+  const surface = screen.getByRole('group', { name: /Select an element/ })
   hitElements.unshift(surface, widgetRoot)
   return { surface, onSelect, onExit, unmount }
 }
@@ -98,7 +98,7 @@ describe('FeedbackInspector', () => {
     fireEvent.keyDown(surface, { key: 'Enter' })
     expect(onSelect).not.toHaveBeenCalled()
     fireEvent.keyDown(surface, { key: 'ArrowDown' })
-    expect(screen.getByRole('status').textContent).toBe('Cible 1 sur 2, pay')
+    expect(screen.getByRole('status').textContent).toBe('Target 1 of 2, pay')
     expect(widgetRoot.querySelector<HTMLElement>('.rfw-inspector-outline')?.style.left).toBe('20px')
     fireEvent.keyDown(surface, { key: 'ArrowDown' })
     expect(widgetRoot.querySelector<HTMLElement>('.rfw-inspector-outline')?.style.left).toBe('120px')

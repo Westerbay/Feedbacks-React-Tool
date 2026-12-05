@@ -5,10 +5,10 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { FeedbackWidget } from '../../src/index.js'
 import type { Feedback, FeedbackDraft, FeedbackWidgetProps } from '../../src/index.js'
 
-const openMode = 'Ouvrir le mode feedback'
-const exitMode = 'Quitter le mode feedback'
-const formName = 'Ajouter un commentaire'
-const pageKey = '/commande'
+const openMode = 'Open feedback mode'
+const exitMode = 'Exit feedback mode'
+const formName = 'Add a comment'
+const pageKey = '/checkout'
 const target = { kind: 'feedback-id', value: 'checkout.pay' } as const
 const bounds = { x: 24, y: 47, width: 100, height: 33 }
 
@@ -21,7 +21,7 @@ function setup(props: Partial<FeedbackWidgetProps> = {}) {
     return (
       <StrictMode>
         <section onClick={onHostClick}>
-          <button type="button" data-feedback-id={target.value}>Payer</button>
+          <button type="button" data-feedback-id={target.value}>Pay</button>
           <FeedbackWidget {...widgetProps} />
         </section>
       </StrictMode>
@@ -29,7 +29,7 @@ function setup(props: Partial<FeedbackWidgetProps> = {}) {
   }
 
   const view = render(host(initialProps))
-  const payButton = screen.getByRole('button', { name: 'Payer' })
+  const payButton = screen.getByRole('button', { name: 'Pay' })
   vi.spyOn(payButton, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(bounds.x, bounds.y, bounds.width, bounds.height),
   )
@@ -47,7 +47,7 @@ function setup(props: Partial<FeedbackWidgetProps> = {}) {
 
 function enterMode() {
   fireEvent.click(screen.getByRole('button', { name: openMode }))
-  return screen.getByRole('group', { name: /Sélectionner un élément/ })
+  return screen.getByRole('group', { name: /Select an element/ })
 }
 
 function compose(surface: HTMLElement, message: string) {
@@ -64,7 +64,7 @@ afterEach(cleanup)
 it('hydrates without a mismatch and mounts its controls outside the host container', () => {
   const host = (
     <main>
-      <h1>Commande</h1>
+      <h1>Checkout</h1>
       <FeedbackWidget enabled feedbacks={[]} onSubmit={vi.fn()} />
     </main>
   )
@@ -94,7 +94,7 @@ it('isolates inspector clicks from React ancestors and restores focus when leavi
   expect(widget.onSubmit).not.toHaveBeenCalled()
 
   fireEvent.keyDown(surface, { key: 'Escape' })
-  expect(screen.queryByRole('group', { name: /Sélectionner un élément/ })).toBeNull()
+  expect(screen.queryByRole('group', { name: /Select an element/ })).toBeNull()
   expect(document.activeElement).toBe(bubble)
   fireEvent.click(widget.payButton)
   expect(widget.onHostClick).toHaveBeenCalledOnce()
@@ -102,8 +102,8 @@ it('isolates inspector clicks from React ancestors and restores focus when leavi
 
 it('returns focus to the active launcher when cancelling the composer', () => {
   const widget = setup()
-  const { form } = compose(enterMode(), 'Brouillon abandonné')
-  fireEvent.click(within(form).getByRole('button', { name: 'Annuler' }))
+  const { form } = compose(enterMode(), 'Discarded draft')
+  fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
 
   expect(screen.queryByRole('form', { name: formName })).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: exitMode }))
@@ -111,7 +111,7 @@ it('returns focus to the active launcher when cancelling the composer', () => {
 })
 
 it('cleans up active subscriptions on disable and unmount under StrictMode', async () => {
-  const existing: Feedback = { id: 'present', pageKey, target, message: 'Commentaire existant' }
+  const existing: Feedback = { id: 'present', pageKey, target, message: 'Existing comment' }
   const addListener = vi.spyOn(window, 'addEventListener')
   const removeListener = vi.spyOn(window, 'removeEventListener')
   const observe = vi.spyOn(MutationObserver.prototype, 'observe')
@@ -127,7 +127,7 @@ it('cleans up active subscriptions on disable and unmount under StrictMode', asy
     disconnect.mockClear()
     widget.update({ enabled: true })
     enterMode()
-    await screen.findByRole('button', { name: '1 commentaire' })
+    await screen.findByRole('button', { name: '1 comment' })
     const scrollListeners = addListener.mock.calls.filter(([type]) => type === 'scroll')
     expect(scrollListeners.length).toBeGreaterThan(0)
 
@@ -146,7 +146,7 @@ it('cleans up active subscriptions on disable and unmount under StrictMode', asy
     expect(disconnect).toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: exitMode })).toBeNull()
     expect(screen.queryByRole('button', { name: openMode })).toBeNull()
-    expect(screen.queryByRole('button', { name: '1 commentaire' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '1 comment' })).toBeNull()
   }
 })
 
@@ -161,64 +161,64 @@ it.each([
     const pending = new Promise<void>((resolve) => { complete = resolve })
     widget.onSubmit.mockReturnValueOnce(pending)
 
-    const { form } = compose(enterMode(), 'Ancien commentaire')
+    const { form } = compose(enterMode(), 'Old comment')
     fireEvent.submit(form)
     expect(widget.onSubmit).toHaveBeenCalledExactlyOnceWith({
-      pageKey, target, bounds, message: 'Ancien commentaire',
+      pageKey, target, bounds, message: 'Old comment',
     })
 
     widget.update(interrupt)
     expect(screen.queryByRole('form', { name: formName })).toBeNull()
     widget.update(nextProps)
-    const { field } = compose(enterMode(), 'Nouveau commentaire')
+    const { field } = compose(enterMode(), 'New comment')
 
     await act(async () => { complete() })
 
     expect(screen.getByRole('form', { name: formName }).contains(field)).toBe(true)
-    expect(field.value).toBe('Nouveau commentaire')
+    expect(field.value).toBe('New comment')
     expect(widget.onSubmit).toHaveBeenCalledOnce()
   },
 )
 
 it('shows a submitted comment only after the host updates feedbacks', async () => {
   const widget = setup()
-  const message = 'Libellé du bouton à préciser'
+  const message = 'Clarify the button label'
   const { form } = compose(enterMode(), `  ${message}  `)
 
   await act(async () => { fireEvent.submit(form) })
   expect(widget.onSubmit).toHaveBeenCalledExactlyOnceWith({ pageKey, target, bounds, message })
   expect(screen.queryByRole('form', { name: formName })).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: exitMode }))
-  expect(screen.queryByText('Commentaire envoyé.')).toBeNull()
-  expect(screen.queryByRole('button', { name: '1 commentaire' })).toBeNull()
+  expect(screen.queryByText('Comment sent.')).toBeNull()
+  expect(screen.queryByRole('button', { name: '1 comment' })).toBeNull()
 
   widget.update({ feedbacks: [{ id: 'submitted', pageKey, target, message }] })
-  fireEvent.click(await screen.findByRole('button', { name: '1 commentaire' }))
-  const reader = screen.getByRole('dialog', { name: 'Commentaires' })
+  fireEvent.click(await screen.findByRole('button', { name: '1 comment' }))
+  const reader = screen.getByRole('dialog', { name: 'Comments' })
   expect(within(reader).getByRole('listitem').textContent).toBe(message)
 
   widget.update({ feedbacks: [] })
-  expect(screen.queryByRole('dialog', { name: 'Commentaires' })).toBeNull()
-  expect(screen.queryByRole('button', { name: '1 commentaire' })).toBeNull()
+  expect(screen.queryByRole('dialog', { name: 'Comments' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '1 comment' })).toBeNull()
 })
 
 it('keeps a pending deletion locked when the reader is reopened', async () => {
-  const feedback: Feedback = { id: 'pending', pageKey, target, message: 'Un commentaire' }
+  const feedback: Feedback = { id: 'pending', pageKey, target, message: 'A comment' }
   let complete!: () => void
   const pending = new Promise<void>((resolve) => { complete = resolve })
   const onDelete = vi.fn(() => pending)
   setup({ feedbacks: [feedback], onDelete, onEdit: vi.fn() })
   enterMode()
-  const marker = await screen.findByRole('button', { name: '1 commentaire' })
+  const marker = await screen.findByRole('button', { name: '1 comment' })
   fireEvent.click(marker)
-  fireEvent.click(screen.getByRole('button', { name: 'Supprimer le commentaire' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Confirmer la suppression' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete comment' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }))
   expect(onDelete).toHaveBeenCalledExactlyOnceWith(feedback.id)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Fermer les commentaires' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Close comments' }))
   fireEvent.click(marker)
-  const edit = screen.getByRole<HTMLButtonElement>('button', { name: 'Modifier le commentaire' })
-  const remove = screen.getByRole<HTMLButtonElement>('button', { name: 'Supprimer le commentaire' })
+  const edit = screen.getByRole<HTMLButtonElement>('button', { name: 'Edit comment' })
+  const remove = screen.getByRole<HTMLButtonElement>('button', { name: 'Delete comment' })
   expect(edit.disabled).toBe(true)
   expect(remove.disabled).toBe(true)
   fireEvent.click(remove)
@@ -231,22 +231,22 @@ it('keeps a pending deletion locked when the reader is reopened', async () => {
 })
 
 it('discards an edit when the host withdraws permission', async () => {
-  const feedback: Feedback = { id: 'editable', pageKey, target, message: 'Texte publié' }
+  const feedback: Feedback = { id: 'editable', pageKey, target, message: 'Published text' }
   const onEdit = vi.fn()
   const widget = setup({ feedbacks: [feedback], onEdit })
   enterMode()
-  fireEvent.click(await screen.findByRole('button', { name: '1 commentaire' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Modifier le commentaire' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'Modifier le commentaire' }), {
-    target: { value: 'Brouillon soumis à autorisation' },
+  fireEvent.click(await screen.findByRole('button', { name: '1 comment' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Edit comment' }), {
+    target: { value: 'Draft requiring permission' },
   })
   widget.update({ canEdit: () => false })
   expect(screen.queryByRole('textbox')).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Modifier le commentaire' })).toBeNull()
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fermer les commentaires' }))
+  expect(screen.queryByRole('button', { name: 'Edit comment' })).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close comments' }))
   widget.update({ canEdit: () => true })
   expect(screen.queryByRole('textbox')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Modifier le commentaire' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
   expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe(feedback.message)
   expect(onEdit).not.toHaveBeenCalled()
 })

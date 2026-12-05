@@ -1,37 +1,41 @@
-# React Feedback — widget de feedback visuel pour React
+# React Feedback — visual feedback widget for React
 
-`@westerbay/react-feedback` ajoute des commentaires directement sur les éléments d’une application React 18 ou 19. En recette ou en préproduction, un testeur peut sélectionner un bouton, laisser un retour, puis rouvrir le commentaire depuis le repère affiché sur l’élément. Le widget peut aussi joindre une capture d’écran cadrée sur la zone sélectionnée.
+`@westerbay/react-feedback` adds comments directly to elements in React 18 and 19 apps. During QA or staging review, testers can select an element, leave feedback, and reopen it from a marker on the page. The widget can also attach a screenshot of the selected area.
 
-Le widget fonctionne entièrement côté navigateur. Pour un premier essai, gardez les commentaires dans l’état React. Pour les partager entre testeurs, branchez votre propre API via `onSubmit` et réinjectez les commentaires enregistrés via `feedbacks`. Votre application choisit quand afficher le widget et gère le stockage et les droits d’accès.
+The widget runs entirely in the browser. Keep feedback in React state for a quick trial, or use `onSubmit` to save comments through your own API and pass the saved comments back through `feedbacks`. Your app controls when the widget appears and manages storage and access.
 
-## Essayer la démo en ligne
+## Try the live demo
 
-Ouvrez la [démo GitHub Pages](https://westerbay.github.io/Feedbacks-React-Tool/), cliquez sur **Sélectionner un élément**, puis commentez le lien **Tester le formulaire**. Rouvrez le commentaire depuis son repère et retrouvez le PNG dans **Vos retours**. Les commentaires et les captures restent dans l’onglet jusqu’au rechargement.
+Open the [GitHub Pages demo](https://westerbay.github.io/Feedbacks-React-Tool/), click **Select an element**, and leave a comment on the **Try the form** link. Open the marker to read, edit, or delete your comment. **Your feedback** shows the target, its coordinates, and the downloadable PNG. You can also annotate the image viewer, the test form, and its summary dialog. Feedback and screenshots stay in the tab until you reload.
 
-![Capture fournie par la démo GitHub Pages après un commentaire sur le lien du formulaire](https://raw.githubusercontent.com/Westerbay/Feedbacks-React-Tool/main/demo/src/media/exemple-capture.png)
+![Example screenshot from the GitHub Pages demo with the form link outlined in blue](https://raw.githubusercontent.com/Westerbay/Feedbacks-React-Tool/main/demo/src/media/exemple-capture.png)
 
-Vous pouvez aussi annoter la visionneuse, le formulaire et sa fenêtre de récapitulatif. **Vos retours** affiche le message, la cible et ses coordonnées. Le repère permet de modifier ou de supprimer le commentaire.
+## Install
 
-## Installation locale
+Once the package is available on npm, install it in your React app.
 
-Depuis ce dépôt, avec Node.js 24 et npm :
+```sh
+npm install @westerbay/react-feedback
+```
+
+To build a local archive, run these commands from a clone of this repository with Node.js 24 and npm.
 
 ```sh
 npm ci
 npm pack
 ```
 
-Dans le projet consommateur, installez l’archive créée à la racine de ce dépôt.
+Install the generated archive in your React app.
 
 ```sh
-npm install /chemin/vers/westerbay-react-feedback-0.1.0.tgz
+npm install /path/to/westerbay-react-feedback-0.1.0.tgz
 ```
 
-Le package ESM fournit le composant, les types TypeScript et la feuille de style. Il utilise la version de React et de React DOM du projet hôte (18 ou 19).
+The ESM package includes the component, TypeScript types, and a stylesheet. It uses React and React DOM from the host application.
 
-## Intégration
+## Integration
 
-Montez le composant une fois à la racine et importez la feuille de style. Cet exemple conserve les retours en mémoire pour la durée de la session.
+Mount the component once at the root and import the stylesheet. This example keeps feedback in memory for the session.
 
 ```tsx
 'use client'
@@ -57,51 +61,51 @@ export function PreviewFeedback({ enabled, pageKey }: { enabled: boolean; pageKe
 }
 ```
 
-- **`enabled`** détermine la visibilité. Passez le booléen de votre configuration d’environnement, par exemple `import.meta.env.DEV` dans une application Vite. Désactiver le widget retire la bulle et ses abonnements.
-- **`feedbacks`** contient les retours à afficher. Fournissez une nouvelle liste lors d’un ajout, d’une modification ou d’une suppression. Plusieurs retours sur le même élément partagent un repère.
-- **`onSubmit(draft)`** reçoit `message`, `pageKey`, `target` et `bounds`. Le rectangle est capturé au moment du choix, en pixels CSS par rapport au viewport. Le callback peut renvoyer une promesse. Le widget attend sa résolution et garde le brouillon en cas de rejet. Si votre envoi utilise `fetch`, vérifiez `response.ok` et levez une erreur lorsque le serveur refuse le retour.
-- **`pageKey`** prend par défaut la valeur de `location.pathname`. Si votre routeur change de vue sans démonter le widget, passez-lui une clé issue de ce routeur. Changer de clé ferme la session précédente. Les commentaires de chaque vue restent dans les données de l’hôte.
+- **`enabled`** controls visibility. Pass a boolean from your environment configuration, such as `import.meta.env.DEV` in Vite. Disabling the widget removes the launcher and its subscriptions.
+- **`feedbacks`** holds the comments to display. Pass a new array when a comment is added, edited, or deleted. Comments on the same element share a marker.
+- **`onSubmit(draft)`** receives `message`, `pageKey`, `target`, and `bounds`. The widget measures the bounds in CSS pixels relative to the viewport when the user selects the element. The callback can return a promise. The widget waits for it and keeps the draft if it rejects. If you use `fetch`, check `response.ok` and throw if the server rejects the request.
+- **`pageKey`** defaults to `location.pathname`. If your router changes views without unmounting the widget, pass the router's page key. Changing it closes the previous session. The host app retains each view's comments.
 
-### Avec un backend
+### Use your own backend
 
-Chargez les commentaires depuis votre API et passez-les via `feedbacks`. Dans `onSubmit`, renvoyez ou attendez la promesse de création côté serveur. Ajoutez ensuite le commentaire renvoyé par l’API, avec son identifiant, à la liste ou rechargez la requête qui alimente `feedbacks`. Le repère apparaît à la mise à jour de cette prop. Les appels réseau et la persistance sont gérés par l’application hôte.
+Load comments from your API and pass them through `feedbacks`. In `onSubmit`, return or await the request that creates the comment. Add the comment and its server-assigned ID to the list, or refetch the query that supplies `feedbacks`. The marker appears when the prop updates. The host app handles network requests and persistence.
 
-Pour activer **Modifier** ou **Supprimer**, fournissez `onEdit(id, message)` ou `onDelete(id)`. Le widget attend le callback et conserve le brouillon ou la confirmation si la promesse échoue. La modification ou la suppression s’affiche quand votre application met à jour `feedbacks`. Passez `canEdit(feedback)` et `canDelete(feedback)` pour choisir quels commentaires proposent chaque action. Sans prédicat, l’action est proposée pour tout commentaire dès que son callback est fourni. Votre backend vérifie les droits à chaque requête.
+Provide `onEdit(id, message)` or `onDelete(id)` to enable **Edit** or **Delete**. The widget waits for the callback and keeps the draft or confirmation open if the promise rejects. Changes appear when your app updates `feedbacks`. Use `canEdit(feedback)` and `canDelete(feedback)` to control which comments offer each action. By default, a supplied callback enables its action for every comment. Enforce permissions on every request in your backend.
 
-### Joindre une capture automatique
+### Attach an automatic screenshot
 
-Passez `captureScreenshot` au widget pour capturer la zone dès la sélection. Le widget cadre l’élément en bleu dans l’image et transmet un `Blob` PNG comme deuxième argument de `onSubmit(draft, screenshot?)`. Le JSON de `draft` garde le même format. Votre application peut joindre le fichier à une `FormData` ou le téléverser séparément.
+Pass `captureScreenshot` to capture the area when the user selects an element. The widget outlines the element in blue and passes a PNG `Blob` as the second argument to `onSubmit(draft, screenshot?)`. The draft's JSON shape stays the same. Attach the PNG with `FormData` or upload it separately.
 
-La capture prend le parent de l’élément par défaut. Les parties transparentes du PNG laissent apparaître le fond CSS des conteneurs qui entourent la zone, y compris les dégradés et les images de fond. Sur une même section, une couche `fixed` suit la fenêtre et une couche `scroll` suit la section. Les images hébergées sur un autre domaine doivent autoriser leur lecture via CORS. Placez `data-feedback-capture` sur un conteneur pour choisir la zone de contexte. Pour un conteneur aussi grand que la page, le widget essaie de capturer l’élément seul. Les champs de formulaire et les zones marquées `data-feedback-redact` sont masqués dans l’image. Pour un contexte qui contient un média privé (canvas, vidéo ou iframe), le widget essaie de capturer uniquement la cible. Une zone de capture située dans un champ ou une zone éditable est écartée. Si la capture échoue ou dépasse son délai, le widget soumet le commentaire seul.
+The screenshot includes the element's parent by default. Transparent areas in the PNG show surrounding CSS backgrounds, including gradients and background images. Within a section, a `fixed` background layer follows the viewport and a `scroll` layer follows the section. Images on other origins need CORS permission. Use `data-feedback-capture` to choose a context container. If the container spans the page or includes private media such as a canvas, video, or iframe, the widget tries to capture only the target. It masks form fields and areas marked with `data-feedback-redact` and skips capture areas inside form fields or editable content. If capture fails or times out, the widget submits the comment on its own.
 
-## Cibler une zone durable
+## Choose a stable target
 
 ```tsx
 <button data-feedback-id="checkout.pay" onClick={pay}>
-  Payer
+  Pay
 </button>
 ```
 
-En mode feedback, le clic sur une icône à l’intérieur de ce bouton sélectionne le bouton sans lancer `pay`. Utilisez une clé unique sur la page, stable entre deux rendus. Pour une ligne de liste, composez-la avec l’identifiant métier de la ligne. Le widget peut aussi retrouver une cible par son `id` HTML unique ou, en dernier recours, par sa position dans le DOM. Réordonner des éléments frères identiques peut rendre ce dernier repère imprécis.
+In feedback mode, clicking an icon inside this button selects the button without calling `pay`. Use a page-unique key that stays stable across renders. For a list row, derive it from the row's application ID. The widget can also locate a target by its unique HTML `id` or fall back to its DOM position. Reordering identical siblings can make the position-based fallback inaccurate.
 
-Ouvrez la bulle pour choisir une zone à la souris ou au toucher. Au clavier, utilisez ↑ et ↓ dans la surface de sélection, Entrée pour choisir, Tab pour rejoindre les repères et Échap pour fermer. Dans le champ de commentaire, Entrée envoie et Maj+Entrée insère un retour à la ligne. Pour afficher une confirmation, ajoutez-la dans votre callback `onSubmit`.
+Open the launcher to select an element with a mouse or touch. On the keyboard, use Up and Down to browse, Enter to select, Tab to reach markers, and Escape to close. In the comment field, Enter submits and Shift+Enter inserts a newline. Add any submission confirmation in your `onSubmit` callback.
 
-Les repères suivent les éléments visibles de la page. La V1 couvre le DOM du document principal et les superpositions CSS ordinaires. Les dialogues modaux natifs, le plein écran et le contenu interne des iframes et des Shadow Roots sont hors de ce périmètre.
+Markers follow visible elements. The widget supports the main document and standard CSS overlays. Native modal dialogs, fullscreen, and content inside iframes or shadow roots are outside the current scope.
 
-## Développer la démo
+## Develop the demo
 
-Pour prévisualiser le build public en local, lancez `npm run demo:build` puis `npm run demo:preview`. Le site est servi sous `/Feedbacks-React-Tool/`. Pour vérifier les parcours de cette démo après le build, installez Chromium avec `npx playwright install chromium` puis lancez `npm run test:demo`.
+Run `npm run demo:build` and `npm run demo:preview` to preview the public build locally under `/Feedbacks-React-Tool/`. Install Chromium with `npx playwright install chromium`, then run `npm run test:demo` to exercise the demo.
 
-GitHub Actions construit et teste la démo sur les PR vers `main`. Une mise à jour de `main` publie le build après ces vérifications.
+GitHub Actions builds and tests the demo on pull requests targeting `main`. Updates to `main` deploy the build after those checks pass.
 
-## Recette du paquet
+## Verify the package
 
 ```sh
 npm ci
 npm run demo
 ```
 
-Ouvrez l’adresse locale affichée par la démo. Activez le feedback, choisissez « Payer » et envoyez un commentaire. Vérifiez le bouton encadré dans **Captures reçues**, sous les commandes de recette. Le compteur de paiements reste à zéro pendant la sélection. Rouvrez le repère, quittez avec Échap, puis cliquez normalement sur le bouton. La démo utilise des données en mémoire. Arrêtez-la avec Ctrl+C.
+Open the local address printed in the terminal. Turn on feedback mode, select **Pay**, and submit a comment. Check that the **Received screenshots** section shows the outlined button and that the simulated payment count stays at zero. Open the marker, press Escape, then click the button normally. The demo keeps data in memory. Press Ctrl+C to stop it.
 
 ```sh
 npm run typecheck
@@ -111,4 +115,4 @@ npx playwright install chromium
 npm run test:packed
 ```
 
-GitHub Actions vérifie l’archive installée dans une app indépendante avec React 18 et 19. Les contrôles locaux utilisent les mêmes scripts. La licence du package est MIT.
+GitHub Actions tests the archive in an independent app with React 18 and 19. The local checks use the same commands. The package is MIT licensed.

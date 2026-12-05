@@ -59,21 +59,21 @@ export function App() {
   return (
     <>
       <div className="page" ref={page} inert={review !== null} id="haut">
-        <a className="skip-link" href="#contenu">Aller au contenu</a>
+        <a className="skip-link" href="#contenu">Skip to content</a>
         <header className="masthead wrap">
           <a className="wordmark" href="#haut"><span className="brand-pin" aria-hidden="true" />React Feedback</a>
-          <nav aria-label="Navigation principale">
-            <a href="#exemples">Exemples</a><a href="#retours">Vos retours</a><a href="#integration">Intégration</a>
+          <nav aria-label="Main navigation">
+            <a href="#exemples">Examples</a><a href="#retours">Your feedback</a><a href="#integration">Integration</a>
           </nav>
           <a className="source-link" href={repository}>GitHub <ArrowUpRight size={16} /></a>
         </header>
         <main id="contenu">
           <div className="wrap">
             <header className="hero">
-              <h1>Annoter <span className="inline-swatch" aria-hidden="true"><img src={hem} alt="" /><span className="mini-pin" /></span>{' '}<span className="nowrap">une page</span></h1>
+              <h1>Annotate <span className="inline-swatch" aria-hidden="true"><img src={hem} alt="" /><span className="mini-pin" /></span>{' '}<span className="nowrap">a page</span></h1>
               <div className="hero-bottom">
-                <p>Le widget React relie chaque commentaire à l’élément sélectionné sur la page.</p>
-                <button className="action" type="button" onClick={startAnnotation}>Sélectionner un élément <ArrowDown size={18} /></button>
+                <p>The React widget anchors each comment to the selected element on the page.</p>
+                <button className="action" type="button" onClick={startAnnotation}>Select an element <ArrowDown size={18} /></button>
               </div>
             </header>
             <ImageExample />
@@ -85,7 +85,7 @@ export function App() {
         </main>
         <footer className="footer wrap">
           <a className="wordmark" href="#haut"><span className="brand-pin" aria-hidden="true" />React Feedback</a>
-          <a href={repository}>Code source <ArrowUpRight size={16} /></a>
+          <a href={repository}>Source code <ArrowUpRight size={16} /></a>
         </footer>
       </div>
       {review && <ScenarioDialog scenario={review} onCancel={closeReview} onConfirm={confirm} />}

@@ -189,7 +189,7 @@ export function useFeedbackInspector({ widgetRoot, focusOnMount = true, onSelect
       : index < 0 ? targets.length - 1 : Math.max(0, index - 1)
     const target = targets[next] ?? null
     showTarget(target)
-    setAnnouncement(target ? `Cible ${next + 1} sur ${targets.length}, ${describeTarget(target)}` : 'Aucun élément visible')
+    setAnnouncement(target ? `Target ${next + 1} of ${targets.length}, ${describeTarget(target)}` : 'No visible elements')
     return false
   }
 
