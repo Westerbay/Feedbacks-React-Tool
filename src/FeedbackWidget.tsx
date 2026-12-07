@@ -13,11 +13,13 @@ import type { CommentMutations } from './useFeedbackWidget.js'
 type PortalProps = Omit<FeedbackWidgetProps, 'enabled'> & { commentMutations: CommentMutations }
 type SessionProps = PortalProps & { pageKey: string }
 
-function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, captureScreenshot, ...actions }: SessionProps) {
+function FeedbackSession({
+  pageKey, feedbacks, onSubmit, commentMutations, captureScreenshot, allowDomIdTargets, ...actions
+}: SessionProps) {
   const {
     root, setRoot, launcher, open, selection, selectTarget, focusPicker,
     toggle, closeComposer, exit, handleKeyDown, commentOnTarget,
-  } = useFeedbackSession(captureScreenshot)
+  } = useFeedbackSession(captureScreenshot, allowDomIdTargets)
 
   return (
     <div
@@ -58,6 +60,7 @@ function FeedbackSession({ pageKey, feedbacks, onSubmit, commentMutations, captu
           <FeedbackInspector
             widgetRoot={root}
             focusOnMount={focusPicker}
+            allowDomIdTargets={allowDomIdTargets}
             onSelect={selectTarget}
             onExit={exit}
           />
@@ -80,7 +83,9 @@ function FeedbackPortal({ pageKey, ...props }: PortalProps) {
   const portal = useFeedbackPortal(pageKey)
   if (!portal) return null
   const { body, currentPage } = portal
-  return createPortal(<FeedbackSession key={currentPage} {...props} pageKey={currentPage} />, body)
+  // Discard an open draft if its target was captured under a different ID policy.
+  const sessionKey = JSON.stringify([currentPage, props.allowDomIdTargets ?? true])
+  return createPortal(<FeedbackSession key={sessionKey} {...props} pageKey={currentPage} />, body)
 }
 
 export function FeedbackWidget({ enabled, ...props }: FeedbackWidgetProps) {

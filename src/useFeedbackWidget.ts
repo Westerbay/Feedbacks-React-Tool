@@ -10,7 +10,7 @@ export function keepEventInsideWidget(event: SyntheticEvent) {
   event.stopPropagation()
 }
 
-export function useFeedbackSession(captureScreenshot = false) {
+export function useFeedbackSession(captureScreenshot = false, allowDomIdTargets = true) {
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const launcher = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -65,7 +65,7 @@ export function useFeedbackSession(captureScreenshot = false) {
 
   function commentOnTarget(element: Element) {
     if (!root) return
-    const next = captureSelection(element, root)
+    const next = captureSelection(element, root, allowDomIdTargets)
     if (next) selectTarget(next)
   }
 

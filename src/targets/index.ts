@@ -53,7 +53,11 @@ export function normalizeTarget(element: Element, widgetRoot?: Element | null): 
 }
 
 // The caller supplies the normalized element used for the selection outline.
-export function captureTarget(element: Element, widgetRoot?: Element | null): FeedbackTarget | null {
+export function captureTarget(
+  element: Element,
+  widgetRoot?: Element | null,
+  allowDomIdTargets = true,
+): FeedbackTarget | null {
   const document = element.ownerDocument
   const body = document.body
   if (!body?.contains(element) || widgetRoot?.contains(element)) return null
@@ -62,7 +66,8 @@ export function captureTarget(element: Element, widgetRoot?: Element | null): Fe
   if (key && findUnique(document, feedbackAttribute, key, widgetRoot) === element) {
     return { kind: 'feedback-id', value: key }
   }
-  if (element.id && findUnique(document, 'id', element.id, widgetRoot) === element) {
+  const useDomId = allowDomIdTargets && element.id && findUnique(document, 'id', element.id, widgetRoot) === element
+  if (useDomId) {
     return { kind: 'dom-id', value: element.id }
   }
 
@@ -123,7 +128,11 @@ export function captureBounds(element: Element): FeedbackDraft['bounds'] {
   return { x, y, width, height }
 }
 
-export function captureSelection(element: Element, widgetRoot: Element): TargetSelection | null {
-  const target = captureTarget(element, widgetRoot)
+export function captureSelection(
+  element: Element,
+  widgetRoot: Element,
+  allowDomIdTargets = true,
+): TargetSelection | null {
+  const target = captureTarget(element, widgetRoot, allowDomIdTargets)
   return target && { element, target, bounds: captureBounds(element) }
 }

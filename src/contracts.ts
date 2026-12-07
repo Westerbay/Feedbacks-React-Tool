@@ -23,6 +23,8 @@ export interface FeedbackActions {
 export interface FeedbackWidgetProps extends FeedbackActions {
   enabled: boolean
   captureScreenshot?: boolean
+  /** Allow new drafts to use the selected element’s HTML id. Defaults to true. */
+  allowDomIdTargets?: boolean
   feedbacks: readonly Feedback[]
   onSubmit: (draft: FeedbackDraft, screenshot?: Blob) => void | Promise<void>
   pageKey?: string
