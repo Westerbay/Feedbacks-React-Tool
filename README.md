@@ -80,7 +80,9 @@ The screenshot includes the element's parent by default. Transparent areas in th
 </button>
 ```
 
-In feedback mode, clicking an icon inside this button selects the button without calling `pay`. Use a page-unique key that stays stable across renders. For a list row, derive it from the row's application ID. The widget can also locate a target by its unique HTML `id` or fall back to its DOM position. Reordering identical siblings can make the position-based fallback inaccurate.
+In feedback mode, clicking an icon inside this button selects the button without calling `pay`. Use a page-unique key that stays stable across renders. Choose a key that is safe to send to your backend. Without a unique `data-feedback-id`, the widget tries a unique HTML `id` and then the element’s DOM position. Reordering identical siblings can make position-based targets inaccurate.
+
+If HTML IDs contain private data or change on every render, set `allowDomIdTargets={false}` on `FeedbackWidget`. New comments, including replies, then use only explicit feedback keys or DOM positions. Existing comments saved with HTML IDs still resolve. Changing this option closes any open draft. The option does not redact messages, page keys, explicit feedback keys, or screenshots.
 
 Open the launcher to select an element with a mouse or touch. On the keyboard, use Up and Down to browse, Enter to select, Tab to reach markers, and Escape to close. In the comment field, Enter submits and Shift+Enter inserts a newline. Add any submission confirmation in your `onSubmit` callback.
 

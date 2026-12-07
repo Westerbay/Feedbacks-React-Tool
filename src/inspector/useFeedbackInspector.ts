@@ -24,6 +24,7 @@ interface Gesture {
 export interface FeedbackInspectorProps {
   widgetRoot: HTMLElement
   focusOnMount?: boolean
+  allowDomIdTargets?: boolean
   onSelect: (selection: TargetSelection) => void
   onExit: () => void
 }
@@ -49,7 +50,9 @@ function clearKeyboardBatch(batch: { current: KeyboardBatch | null }) {
   batch.current = null
 }
 
-export function useFeedbackInspector({ widgetRoot, focusOnMount = true, onSelect, onExit }: FeedbackInspectorProps) {
+export function useFeedbackInspector({
+  widgetRoot, focusOnMount = true, allowDomIdTargets, onSelect, onExit,
+}: FeedbackInspectorProps) {
   const surface = useRef<HTMLDivElement>(null)
   const point = useRef<Point | null>(null)
   const current = useRef<Element | null>(null)
@@ -65,7 +68,7 @@ export function useFeedbackInspector({ widgetRoot, focusOnMount = true, onSelect
   }
 
   function select(element: Element) {
-    const selection = captureSelection(element, widgetRoot)
+    const selection = captureSelection(element, widgetRoot, allowDomIdTargets)
     if (selection) onSelect(selection)
   }
 

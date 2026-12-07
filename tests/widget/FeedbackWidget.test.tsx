@@ -180,6 +180,53 @@ it.each([
   },
 )
 
+it('uses a resolvable path instead of a DOM ID for new comments when opted out', async () => {
+  const widget = setup({ allowDomIdTargets: false })
+  widget.payButton.removeAttribute('data-feedback-id')
+  widget.payButton.id = 'account-123'
+  const { form } = compose(enterMode(), 'Check this')
+  await act(async () => { fireEvent.submit(form) })
+
+  const [draft] = widget.onSubmit.mock.calls[0]
+  expect(draft.target.kind).toBe('path')
+  expect(JSON.stringify(draft)).not.toContain(widget.payButton.id)
+  widget.update({ feedbacks: [{ ...draft, id: 'saved' }] })
+  expect(await screen.findByRole('button', { name: '1 comment' })).toBeTruthy()
+})
+
+it('keeps stored DOM ID markers usable without copying their IDs into replies', async () => {
+  const stored = { kind: 'dom-id', value: 'account-123' } as const
+  const feedback = { id: 'existing', pageKey, target: stored, message: 'Check this' }
+  const widget = setup({ allowDomIdTargets: false, feedbacks: [feedback] })
+  widget.payButton.removeAttribute('data-feedback-id')
+  widget.payButton.id = stored.value
+  enterMode()
+  fireEvent.click(await screen.findByRole('button', { name: '1 comment' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Comment on this element' }))
+  const form = screen.getByRole('form', { name: formName })
+  fireEvent.change(within(form).getByRole('textbox'), { target: { value: 'Another comment' } })
+  await act(async () => { fireEvent.submit(form) })
+  expect(widget.onSubmit.mock.calls[0][0].target.kind).toBe('path')
+})
+
+it('preserves explicit feedback keys when DOM IDs are disabled', async () => {
+  const widget = setup({ allowDomIdTargets: false })
+  widget.payButton.id = 'account-123'
+  const { form } = compose(enterMode(), 'Check this')
+  await act(async () => { fireEvent.submit(form) })
+  expect(widget.onSubmit.mock.calls[0][0].target).toEqual(target)
+})
+
+it('discards an open draft when the host disables DOM ID targets', () => {
+  const widget = setup()
+  widget.payButton.removeAttribute('data-feedback-id')
+  widget.payButton.id = 'account-123'
+  compose(enterMode(), 'Check this')
+  widget.update({ allowDomIdTargets: false })
+  expect(screen.queryByRole('form', { name: formName })).toBeNull()
+  expect(widget.onSubmit).not.toHaveBeenCalled()
+})
+
 it('shows a submitted comment only after the host updates feedbacks', async () => {
   const widget = setup()
   const message = 'Clarify the button label'
